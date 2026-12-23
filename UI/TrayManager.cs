@@ -95,6 +95,8 @@ public class TrayManager : IDisposable
     private NativeMethods.WinEventDelegate? _foregroundHookProc; // prevent GC collection
     // Timer for affinity retry attempts on newly launched clients
     private System.Windows.Forms.Timer? _retryTimer;
+    private System.Windows.Forms.Timer? _backupTimer;
+    private int _backupTicks;
 
     // Debounce foreground changes — rapid Alt+Tab through windows fires dozens of
     // WinEvent callbacks per second. We only need to react once things settle.
@@ -926,6 +928,7 @@ public class TrayManager : IDisposable
         RegisterHotkeys();
         StartForegroundHook();
         StartRetryTimer();
+        StartBackupTimer();
         StartupManager.MigrateFromRegistry();
         StartupManager.ValidateStartupPath(_config);
 
@@ -1019,7 +1022,7 @@ public class TrayManager : IDisposable
         FileLogger.Info($"RegisterHotKey: {registered} registered, {failed} failed" +
             (failedKeys.Count > 0 ? $" [{string.Join(", ", failedKeys)}]" : ""));
         if (failedKeys.Count > 0)
-            ShowWarning($"Hotkey conflict: {string.Join(", ", failedKeys)}\nAnother app may be using these keys.");
+            ShowWarning($"Hotkey conflict: {string.Join(", ", failedKeys)}\nAnother app may be using these keys. EQSwitch will keep trying.");
 
         // Low-level keyboard hook for single-key hotkeys
         if (_keyboardHook.Install())
@@ -2323,6 +2326,39 @@ public class TrayManager : IDisposable
         _retryTimer.Start();
 
         FileLogger.Info($"Affinity retry timer started (every {_config.Affinity.LaunchRetryDelayMs}ms)");
+    }
+
+    /// <summary>
+    /// Every 5 s, retry whatever could not be done earlier: hotkeys another app was holding
+    /// and window titles a busy client did not accept. Every 30 s with a client running, also
+    /// renew the keyboard hook, because Windows can drop it without notice. Runs for the
+    /// app's whole life; ReloadConfig does not touch it.
+    /// </summary>
+    private void StartBackupTimer()
+    {
+        _backupTimer = new System.Windows.Forms.Timer { Interval = 5000 };
+        _backupTimer.Tick += (_, _) => OnBackupTick();
+        _backupTimer.Start();
+    }
+
+    private void OnBackupTick()
+    {
+        if (_disposed || _reloading) return;
+        try
+        {
+            foreach (var hotkey in _hotkeyManager.RetryPending())
+                FileLogger.Info($"RegisterHotKey: {hotkey} is free again — registered");
+
+            var clients = _processManager.Clients;
+            _windowManager.RetryPendingTitles(clients, _autoLoginManager.IsLoginActive);
+
+            if (++_backupTicks % 6 == 0 && clients.Count > 0)
+                _keyboardHook.Refresh();
+        }
+        catch (Exception ex)
+        {
+            FileLogger.Error("Backup timer error", ex);
+        }
     }
 
     // ─── Tray UI ─────────────────────────────────────────────────────
@@ -5613,6 +5649,8 @@ public class TrayManager : IDisposable
     {
         StopForegroundHook();
         CleanupHookConfigOnly();
+        _backupTimer?.Stop();
+        _backupTimer?.Dispose();
         _retryTimer?.Stop();
         _retryTimer?.Dispose();
         _launchManager.CancelLaunch();
@@ -5709,6 +5747,8 @@ public class TrayManager : IDisposable
         _disposed = true;
         StopForegroundHook();
         CleanupHookConfigOnly();
+        _backupTimer?.Stop();
+        _backupTimer?.Dispose();
         _retryTimer?.Stop();
         _retryTimer?.Dispose();
         _launchManager.Dispose();

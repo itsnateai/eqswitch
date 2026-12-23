@@ -2132,11 +2132,34 @@ public class WindowManager
             .Trim();
 
         // Skip if already set — avoids unnecessary Win32 call on every guard tick
-        if (client.WindowTitle == title) return;
+        if (client.WindowTitle == title)
+        {
+            client.PendingTitleSlot = null;
+            return;
+        }
 
-        _api.SetWindowText(client.WindowHandle, title);
+        if (!_api.SetWindowText(client.WindowHandle, title))
+        {
+            // Log the first miss only — the guard timer can retry twice a second.
+            if (client.PendingTitleSlot == null)
+                FileLogger.Info($"SetWindowTitle: {client} is busy — will retry");
+            client.PendingTitleSlot = slotIndex;
+            return;
+        }
+
+        client.PendingTitleSlot = null;
         client.WindowTitle = title;
         FileLogger.Info($"SetWindowTitle: {client} → \"{title}\"");
+    }
+
+    /// <summary>Retry title changes that a busy client did not accept.</summary>
+    public void RetryPendingTitles(IReadOnlyList<EQClient> clients, Func<int, bool> isLoginActive)
+    {
+        foreach (var client in clients)
+        {
+            if (client.PendingTitleSlot is int slot && !isLoginActive(client.ProcessId))
+                SetWindowTitle(client, slot);
+        }
     }
 
     // ─── Monitor Helpers ──────────────────────────────────────────

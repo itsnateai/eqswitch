@@ -49,7 +49,7 @@ public static class FileOperations
 
         if (logFiles.Length == 0)
         {
-            using var _ = Process.Start("explorer.exe", logsDir);
+            OpenFolder(logsDir);
             return;
         }
 
@@ -77,9 +77,19 @@ public static class FileOperations
         }
         if (logFiles.Length > MaxRecentLogsInPicker)
             menu.Items.Add($"({logFiles.Length - MaxRecentLogsInPicker} more — open folder)", null, (_, _) =>
-                { using var p = Process.Start("explorer.exe", logsDir); });
+                OpenFolder(logsDir));
 
         menu.Show(Cursor.Position);
+    }
+
+    /// <summary>
+    /// Open a folder in Explorer, started by full path so a look-alike explorer.exe in the
+    /// app or working folder is never run.
+    /// </summary>
+    private static void OpenFolder(string dir)
+    {
+        var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        using var _ = Process.Start(new ProcessStartInfo(explorer) { ArgumentList = { dir } });
     }
 
     public static void OpenEqClientIni(AppConfig config, Action<string> showBalloon, Action? openGeneralTab = null)

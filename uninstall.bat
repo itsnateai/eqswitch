@@ -26,9 +26,12 @@ echo.
 :: ----- Find EQ path from config --------------------------------
 set "EQPATH="
 set "CONFIGFILE=%~dp0eqswitch-config.json"
+:: Full paths, so a look-alike program in this folder is never run.
+set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+set "REGEXE=%SystemRoot%\System32\reg.exe"
 
 if exist "%CONFIGFILE%" (
-    for /f "usebackq delims=" %%p in (`powershell -NoProfile -Command "(Get-Content '%CONFIGFILE%' | ConvertFrom-Json).EQPath"`) do set "EQPATH=%%p"
+    for /f "usebackq delims=" %%p in (`%PS% -NoProfile -Command "(Get-Content -LiteralPath $env:CONFIGFILE | ConvertFrom-Json).EQPath"`) do set "EQPATH=%%p"
 )
 
 if not defined EQPATH (
@@ -188,7 +191,7 @@ if exist "!STARTUP!" (
 
 :: ----- Remove desktop shortcut ---------------------------------
 :: PowerShell resolves Desktop path correctly even with OneDrive redirection.
-for /f "usebackq delims=" %%d in (`powershell -NoProfile -Command "[Environment]::GetFolderPath('Desktop')"`) do set "DESKTOPDIR=%%d"
+for /f "usebackq delims=" %%d in (`%PS% -NoProfile -Command "[Environment]::GetFolderPath('Desktop')"`) do set "DESKTOPDIR=%%d"
 if not defined DESKTOPDIR set "DESKTOPDIR=%USERPROFILE%\Desktop"
 
 :: Sweep both the current name (Dalaya.exe.lnk) and historical names so
@@ -211,9 +214,9 @@ for %%S in ("Dalaya.exe.lnk" "EQSwitch.lnk" "EQSwitch.exe.lnk") do (
 :: Pre-shortcut versions wrote HKCU\...\Run\EQSwitch. New versions migrate
 :: this away on first launch, but if the user installed a new build but
 :: never ran it, the entry could persist. Defense-in-depth.
-reg query "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /v "EQSwitch" >nul 2>&1
+%REGEXE% query "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /v "EQSwitch" >nul 2>&1
 if not errorlevel 1 (
-    reg delete "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /v "EQSwitch" /f >nul 2>&1
+    %REGEXE% delete "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /v "EQSwitch" /f >nul 2>&1
     if not errorlevel 1 (
         echo  [OK] Removed legacy registry startup entry
         set /a COUNT+=1

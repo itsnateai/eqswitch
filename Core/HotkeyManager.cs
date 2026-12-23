@@ -20,6 +20,10 @@ public class HotkeyManager : IDisposable
     private readonly HotkeyMessageWindow _messageWindow;
     private int _nextId = 1;
 
+    // Hotkeys another app holds. RetryPending() picks them up once they are free.
+    private const int ERROR_HOTKEY_ALREADY_REGISTERED = 1409;
+    private readonly List<(string Hotkey, Action Callback)> _pending = new();
+
     public HotkeyManager()
     {
         _messageWindow = new HotkeyMessageWindow(this);
@@ -33,6 +37,36 @@ public class HotkeyManager : IDisposable
     /// <returns>Hotkey ID, or -1 if registration failed</returns>
     public int Register(string hotkeyString, Action callback)
     {
+        int id = TryRegister(hotkeyString, callback, out int error);
+        if (id < 0 && error != 0)
+        {
+            Core.FileLogger.Warn($"RegisterHotKey failed for: {hotkeyString}, error={error}");
+            if (error == ERROR_HOTKEY_ALREADY_REGISTERED)
+                _pending.Add((hotkeyString, callback));
+        }
+        return id;
+    }
+
+    /// <summary>
+    /// Try again to register hotkeys that another app was holding.
+    /// Returns the ones that now work.
+    /// </summary>
+    public List<string> RetryPending()
+    {
+        var recovered = new List<string>();
+        for (int i = 0; i < _pending.Count; i++)
+        {
+            var (hotkey, callback) = _pending[i];
+            if (TryRegister(hotkey, callback, out _) < 0) continue;
+            recovered.Add(hotkey);
+            _pending.RemoveAt(i--);
+        }
+        return recovered;
+    }
+
+    private int TryRegister(string hotkeyString, Action callback, out int error)
+    {
+        error = 0;
         if (!TryParseHotkey(hotkeyString, out uint modifiers, out uint vk))
         {
             Core.FileLogger.Warn($"Failed to parse hotkey: {hotkeyString}");
@@ -48,7 +82,7 @@ public class HotkeyManager : IDisposable
         bool result = NativeMethods.RegisterHotKey(_messageWindow.Handle, id, modifiers, vk);
         if (!result)
         {
-            Core.FileLogger.Warn($"RegisterHotKey failed for: {hotkeyString}, error={Marshal.GetLastWin32Error()}");
+            error = Marshal.GetLastWin32Error();
             return -1;
         }
 
@@ -75,6 +109,8 @@ public class HotkeyManager : IDisposable
             NativeMethods.UnregisterHotKey(_messageWindow.Handle, id);
         }
         _hotkeyActions.Clear();
+        // Settings calls this to silence hotkeys while it is open, so nothing may come back by itself.
+        _pending.Clear();
         _nextId = 1;
     }
 

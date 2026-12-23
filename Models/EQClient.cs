@@ -23,6 +23,12 @@ public class EQClient
     public int SlotIndex { get; set; }
 
     /// <summary>
+    /// Slot number of a title change EQ was too busy to accept, or null when none is waiting.
+    /// Set by WindowManager.SetWindowTitle, retried by TrayManager's backup timer.
+    /// </summary>
+    public int? PendingTitleSlot { get; set; }
+
+    /// <summary>
     /// The Character or Account name this client was launched for by EQSwitch
     /// autologin (e.g. "backup" for a slot bound to team1Account2="backup").
     /// Empty for externally-launched clients.
