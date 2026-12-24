@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.25.0 — No more login freezes, self-recovering hotkeys, .NET 10 (2026-12-24)
+
+### Fixed
+- **EQSwitch no longer freezes while a client is loading.** Setting a game window's title waited for the game to answer, which could take several seconds during a login. Switch key presses piled up in the meantime and then all fired at once. It now waits at most a tenth of a second and tries again later.
+- **A hotkey another app is using starts working once that app lets go of it.** Before, it stayed dead until you opened and closed Settings or restarted EQSwitch.
+- **The switch keys recover by themselves if Windows drops them.** Windows can disconnect a program's keyboard hook without telling it. EQSwitch now renews its hook every 30 seconds while a client is running.
+- **`uninstall.bat` finds your EQ folder when EQSwitch is in a folder with an apostrophe in its name.**
+
+### Security
+- Windows tools are started by their full path, so a look-alike program in another folder can't be run by mistake.
+
+### Changed
+- Updated to .NET 10, which receives security fixes until November 2028. The download still includes everything it needs.
+
 ## v3.24.50 — EQ Client Settings: "EXPERIMENTAL — save at own risk" notice (2026-06-06)
 
 **Added a red `EXPERIMENTAL - SAVE AT OWN RISK` notice** next to the Save/Apply/Cancel buttons on the main EQ Client Settings window. The six-window subsystem is still mid-rebuild (the windows are being migrated onto one shared descriptor engine — see v3.24.48/49), so this is a clear heads-up that saving from these experimental forms is at your own risk until the rebuild and final DPI pass land.

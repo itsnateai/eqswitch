@@ -4,7 +4,7 @@ EverQuest multiboxing window manager for [Shards of Dalaya](https://dalaya.org)
 
 [![GitHub Release](https://img.shields.io/github/v/release/itsnateai/eqswitch)](https://github.com/itsnateai/eqswitch/releases)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](LICENSE)
-[![.NET 8](https://img.shields.io/badge/.NET-8.0-purple)](https://dotnet.microsoft.com/)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
 [![Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6)](https://github.com/itsnateai/eqswitch)
 [![GitHub Downloads](https://img.shields.io/github/downloads/itsnateai/eqswitch/total)](https://github.com/itsnateai/eqswitch/releases)
 
@@ -227,7 +227,7 @@ bash Native/build-di8-inject.sh
 dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-Output: `bin/Release/net8.0-windows/win-x64/publish/EQSwitch.exe` + `eqswitch-hook.dll` + `eqswitch-di8.dll`
+Output: `bin/Release/net10.0-windows/win-x64/publish/EQSwitch.exe` + `eqswitch-hook.dll` + `eqswitch-di8.dll`
 
 ## Project Structure
 

@@ -64,6 +64,10 @@ public interface IWindowsApi
     bool AdjustWindowRectEx(ref WinRect rect, uint style, bool hasMenu, uint exStyle);
     IntPtr GetWindowLongPtr(IntPtr hwnd, int nIndex);
     IntPtr SetWindowLongPtr(IntPtr hwnd, int nIndex, IntPtr dwNewLong);
+    /// <summary>
+    /// Set a window's title, waiting at most 100 ms. Returns false if the window did not
+    /// answer in time (EQ busy loading) — the caller should try again later.
+    /// </summary>
     bool SetWindowText(IntPtr hwnd, string text);
 
     // ─── Deferred Window Positioning ────────────────────────────────

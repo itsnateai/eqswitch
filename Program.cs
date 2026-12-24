@@ -694,6 +694,25 @@ static class Program
             return;
         }
 
+        // --test-backup-checks — run Core/BackupCheckTests.RunAll() and exit. Guards the v3.25.0
+        // recovery paths: titles a busy client refused, hotkeys another app held, hook renewal.
+        if (args.Length >= 1 && args[0] == "--test-backup-checks")
+        {
+            int exitCode;
+            try
+            {
+                exitCode = Core.BackupCheckTests.RunAll();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"BackupCheckTests CRASHED: {ex.GetType().Name}: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+                exitCode = 2;
+            }
+            Environment.Exit(exitCode);
+            return;
+        }
+
         // --test-hotkey-keyname — run Core/HotkeyKeyNameTests.RunAll() and exit. Guards the
         // hotkey display↔resolve round-trip: SettingsForm.FormatHotkeyKeyName(Keys) must emit
         // the canonical name HotkeyManager.ResolveVK can turn back into a non-zero VK. Locks

@@ -106,6 +106,33 @@ public class KeyboardHookManager : IDisposable
     }
 
     /// <summary>
+    /// Replace the hook with a fresh one, keeping all bindings. Windows removes a low-level
+    /// hook without telling us if it answers too slowly, and offers no way to ask whether it
+    /// is still there. The new hook goes in before the old one comes out, so no key press is
+    /// missed. Does nothing while the hook is off (for example, while Settings is open).
+    /// Must be called from the UI thread.
+    /// </summary>
+    /// <returns>True if a fresh hook is in place.</returns>
+    public bool Refresh()
+    {
+        if (_hookId == IntPtr.Zero) return false;
+
+        var fresh = NativeMethods.SetWindowsHookEx(
+            NativeMethods.WH_KEYBOARD_LL, _hookProc, NativeMethods.GetModuleHandle(null), 0);
+        if (fresh == IntPtr.Zero)
+        {
+            FileLogger.Warn($"KeyboardHook: refresh failed with error {Marshal.GetLastWin32Error()} — keeping the current hook");
+            return false;
+        }
+
+        var old = _hookId;
+        _hookId = fresh;
+        if (!NativeMethods.UnhookWindowsHookEx(old))
+            FileLogger.Warn($"KeyboardHook: Windows had dropped the hook (error {Marshal.GetLastWin32Error()}) — restored");
+        return true;
+    }
+
+    /// <summary>
     /// Update the cached set of PIDs for process-filtered bindings.
     /// Call this from ProcessManager when client list changes.
     /// Lock-free: atomically swaps the immutable set.

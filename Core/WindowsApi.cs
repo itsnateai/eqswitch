@@ -127,7 +127,9 @@ public class WindowsApi : IWindowsApi
         => NativeMethods.SetWindowLongPtr(hwnd, nIndex, dwNewLong);
 
     public bool SetWindowText(IntPtr hwnd, string text)
-        => NativeMethods.SetWindowText(hwnd, text);
+        => NativeMethods.SendMessageTimeoutText(
+            hwnd, NativeMethods.WM_SETTEXT, IntPtr.Zero, text,
+            NativeMethods.SMTO_ABORTIFHUNG, 100, out _) != IntPtr.Zero;
 
     public IntPtr BeginDeferWindowPos(int nNumWindows)
         => NativeMethods.BeginDeferWindowPos(nNumWindows);

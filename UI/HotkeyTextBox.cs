@@ -29,6 +29,7 @@ internal sealed class HotkeyTextBox : TextBox
 {
     /// <summary>When true, Tab is captured (deliverable as a bindable key) instead of traversing
     /// focus. Set only on the Switch Key boxes — action/dialog boxes keep normal Tab navigation.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool CaptureTab { get; set; }
 
     /// <summary>

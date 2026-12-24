@@ -4413,6 +4413,7 @@ internal sealed class TeamSummaryLabel : Label
 {
     private IReadOnlyList<TeamSummaryRow> _rows = Array.Empty<TeamSummaryRow>();
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public IReadOnlyList<TeamSummaryRow> Rows
     {
         get => _rows;
