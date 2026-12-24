@@ -1,6 +1,6 @@
 # Changelog
 
-## v3.25.0 — Unreleased
+## v3.25.0 — No more login freezes, self-recovering hotkeys, .NET 10 (2026-12-24)
 
 ### Fixed
 - **EQSwitch no longer freezes while a client is loading.** Setting a game window's title waited for the game to answer, which could take several seconds during a login. Switch key presses piled up in the meantime and then all fired at once. It now waits at most a tenth of a second and tries again later.
