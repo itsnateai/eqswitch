@@ -2,6 +2,8 @@
 
 EverQuest multiboxing window manager for [Shards of Dalaya](https://dalaya.org)
 
+**Try it in your browser:** [itsnateai.github.io](https://itsnateai.github.io/#eqswitch)
+
 [![GitHub Release](https://img.shields.io/github/v/release/itsnateai/eqswitch)](https://github.com/itsnateai/eqswitch/releases)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-purple)](https://dotnet.microsoft.com/)
