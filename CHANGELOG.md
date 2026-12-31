@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.25.1 — Buy Me a Coffee link fixed 🙃 (2026-12-31)
+
+### Fixed
+- **Buy Me a Coffee link was bad 🙃** Updated, and added a link to the Settings and Help pages. Fuel for Claude is appreciated <3 ~
+
 ## v3.25.0 — No more login freezes, self-recovering hotkeys, .NET 10 (2026-12-24)
 
 ### Fixed

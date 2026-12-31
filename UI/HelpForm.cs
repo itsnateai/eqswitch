@@ -3,6 +3,7 @@
 
 using System.Reflection;
 using EQSwitch.Config;
+using EQSwitch.Core;
 
 namespace EQSwitch.UI;
 
@@ -11,6 +12,8 @@ namespace EQSwitch.UI;
 /// </summary>
 public static class HelpForm
 {
+    internal const string CoffeeUrl = "https://buymeacoffee.com/itsnateai";
+
     public static void Show(AppConfig config)
     {
         var helpForm = new Form();
@@ -29,6 +32,13 @@ public static class HelpForm
             BorderStyle = BorderStyle.None,
             Font = rtbFont,
             Text = GetHelpText(config)
+        };
+
+        rtb.LinkClicked += (_, e) =>
+        {
+            if (e.LinkText != CoffeeUrl) return;
+            try { using var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(CoffeeUrl) { UseShellExecute = true }); }
+            catch (Exception ex) { FileLogger.Warn($"Failed to open Buy Me a Coffee URL: {ex.Message}"); }
         };
 
         helpForm.Controls.Add(rtb);
@@ -75,6 +85,7 @@ public static class HelpForm
         return $@"EQSwitch v{version} — EverQuest Window Manager
 ============================================
 GitHub: https://github.com/itsnateai/eqswitch
+Buy me a coffee: {CoffeeUrl}
 
 HOTKEYS:
   {hk.SwitchKey,-18} Cycle to next EQ client (EQ must be focused)

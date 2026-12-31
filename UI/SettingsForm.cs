@@ -387,7 +387,7 @@ public class SettingsForm : EqSwitchForm
         long Lap() { long now = _openSw.ElapsedMilliseconds; long d = now - _openT0; _openT0 = now; return d; }
         long msPreamble = 0, msGeneral = 0, msPip = 0, msHotkeys = 0, msPaths = 0, msButtons = 0, msPopulate = 0, msCtorTotal = 0;
 
-        DarkTheme.StyleForm(this, "\u2694  Dalaya Settings  \u2694", new Size(530, 660));
+        DarkTheme.StyleForm(this, "\u2694  Dalaya Settings  \u2694", new Size(530, 682));
 
         // Restore last window position
         if (_config.SettingsWindowPos.Length >= 2)
@@ -516,7 +516,7 @@ public class SettingsForm : EqSwitchForm
         var buttonPanel = new Panel
         {
             Dock = DockStyle.Bottom,
-            Height = 50,
+            Height = 72,
             BackColor = DarkTheme.BgDark
         };
 
@@ -585,8 +585,38 @@ public class SettingsForm : EqSwitchForm
         };
         leftFlow.Controls.AddRange(new Control[] { btnGitHub, btnUpdate, lblVersion });
 
+        // Centred on its own line above the buttons; added last so it docks across the full width first.
+        var lnkCoffee = new LinkLabel
+        {
+            Text = "Buy me a coffee",
+            AutoSize = true,
+            Anchor = AnchorStyles.None,
+            Margin = new Padding(3, 8, 3, 0),
+            LinkColor = DarkTheme.FgCharacterBlue,
+            ActiveLinkColor = DarkTheme.FgCharacterBlue,
+            VisitedLinkColor = DarkTheme.FgCharacterBlue,
+            BackColor = DarkTheme.BgDark
+        };
+        lnkCoffee.LinkClicked += (_, _) =>
+        {
+            try { using var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(HelpForm.CoffeeUrl) { UseShellExecute = true }); }
+            catch (Exception ex) { FileLogger.Warn($"Failed to open Buy Me a Coffee URL: {ex.Message}"); }
+        };
+
+        var coffeeRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            ColumnCount = 1,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = DarkTheme.BgDark
+        };
+        coffeeRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        coffeeRow.Controls.Add(lnkCoffee, 0, 0);
+
         buttonPanel.Controls.Add(actionFlow);
         buttonPanel.Controls.Add(leftFlow);
+        buttonPanel.Controls.Add(coffeeRow);
 
         Controls.Add(tabs);
         Controls.Add(buttonPanel);
