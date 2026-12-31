@@ -1049,8 +1049,8 @@ Two fixes surfaced by an adversarial multi-agent review of v3.23.1.
   the raw slot value, so a custom title template could render `char:Natedogg` / `acct:gotquiz`
   verbatim. It now strips the `char:`/`acct:` prefix (restoring the pre-typed-format behavior of
   rendering the bare name). Narrow path (custom title template only), but a real leak.
-- **`Validate()` trims the name inside the prefix.** A hand-edited `char:  Nate` now normalizes
-  to `char:Nate` instead of resolving to a name with leading spaces (which silently missed at
+- **`Validate()` trims the name inside the prefix.** A hand-edited `char:  Mychar` now normalizes
+  to `char:Mychar` instead of resolving to a name with leading spaces (which silently missed at
   dispatch). New `AppConfigValidateTests` case 17 covers it + asserts the mutated flag.
 
 ## v3.23.1 — Quick Login polish: dup-warning, Validate, dead-code cleanup (2026-05-31)
@@ -1399,8 +1399,7 @@ flush-sides / no-growth subclass on top.
 its top-level window at charselect→in-world as a *normal* window (WS_THICKFRAME,
 work-area sized, taskbar visible). v3.22.81 recovered it automatically but **within a
 C# guard tick** — up to a few seconds during zone-load, the worst possible moment for
-a visible "dance" (Nate: *"load right off the bat… once-ingame is the worst time for a
-dance, player's watching"*). v3.22.82 re-slims the recreated window **in-process,
+a visible "dance", because the player is watching by then. v3.22.82 re-slims the recreated window **in-process,
 before its first paint**:
 
 - `HookedShowWindow` — EQ reliably calls `ShowWindow` on the window it recreates (this
@@ -1419,14 +1418,14 @@ before its first paint**:
   *function*, not the dispatched *message*. The recursive `g_detourCs` covers the rest.
 
 The C# guard (`ApplySlimTitlebarToAll`) stays enabled for Windowed as **pure
-belt-and-suspenders recovery** — *not* removed (that was the v3.22.81 regression Nate
-caught). The SHM struct is unchanged (288 bytes, `pinGeometry` already present) — this
+belt-and-suspenders recovery** — *not* removed (that was the v3.22.81 regression
+caught in testing). The SHM struct is unchanged (288 bytes, `pinGeometry` already present) — this
 is a behavior-only Native change; `HookConfigWriter.cs` is untouched.
 
 **2 — Caption peek + flush bottom (render at `monH − captionVisible`).** v3.22.81
 rendered the Windowed client at **full native monitor height** and labeled it "the
 font-seam fix," so any visible caption peek pushed the client's bottom off-screen — the
-bug Nate caught: an 18px peek cut 18px of bottom UI, and the interim "fix" of dropping
+bug caught in testing: an 18px peek cut 18px of bottom UI, and the interim "fix" of dropping
 the peek to 0 made Windowed mode look identical to borderless Fullscreen (no titlebar).
 **Both were wrong.** The real font seam was always a *width* mismatch (client 1904 vs
 backbuffer 1920), fixed separately by the flush-sides math + the GeoWndProc subclass;
@@ -1855,7 +1854,7 @@ T2-Sonnet: comment block at `SettingsForm.cs:1935-1944` carried the pre-v3.22.71
 
 ## v3.22.72 — "Lost:" balloon coalesce + menu-aware suppression (2026-05-28)
 
-Closes the 2026-05-28 UX bug Nate reported: *"when I close both clients and then go to use the right-click menu, the next pid eqgame-was-terminated tooltip depops the right click menu, if two clients were closed and two popups happen then we had the right click menu depop twice on me when I was trying to use it."*
+Closes a UX bug reported 2026-05-28: after closing both clients, each "client was terminated" popup also closed the right-click menu, so two popups closed it twice while it was in use.
 
 ### Root cause
 
@@ -2046,7 +2045,7 @@ The v3.22.68 verifier pair-set (T2 Gap-audit Sonnet+Opus) converged on 5 CRITICA
 - T3-Sonnet flagged `ProcessManagerForm.cs` "None" priority not persisted (existed in v3.22.67 already). Logged for separate fix.
 - T2-Opus flagged stale `BoundCharacterName` on PID-recycle, bare `catch` in `IsProcessAlive`, `MouseWheel` cast assumption in `AutoLoginTeamsDialog:356`, and `OriginalTitle` first-set race in `ProcessManager`. All pre-existing and outside this changeset's scope.
 
-### New — WinEQ2-style multibox-tile resolutions (per Nate's research request)
+### New — WinEQ2-style multibox-tile resolutions
 
 Added 4 half-screen presets to the Video tab resolution dropdown, sourced from WinEQ2's preset set ([Lavish Software wiki — WinEQ2:Presets](https://www.lavishsoft.com/wiki/index.php/WinEQ2:Presets)). WinEQ2's distinguishing value-add was tile-optimized resolutions for side-by-side / stacked multibox; EQSwitch's grid-arrange + slim-titlebar already achieves the same tiling outcome via window-resize, but rendering EQ natively at the tile size gives sharper text, lower GPU bandwidth, and survives the rare case where window-resize fights EQ's own DirectX backbuffer:
 
@@ -2153,7 +2152,7 @@ The v3.22.65 entry's "Disarm path" section described a fix that turned out to ha
 
 ## v3.22.66 — v3.22.65 verifier follow-ups: disarm reachability + Shutdown reset (2026-05-27)
 
-8-agent verifier round on v3.22.65 surfaced a critical convergent flaw (2 REJECTs + 2 CONCERNS across T2/T3/T4) that the same-process smoke didn't expose because Nate ESC-killed the eqgame process between scenarios (fresh BSS = fresh latch).
+8-agent verifier round on v3.22.65 surfaced a critical convergent flaw (2 REJECTs + 2 CONCERNS across T2/T3/T4) that the same-process smoke didn't expose because the eqgame process was ESC-killed between scenarios (fresh BSS = fresh latch).
 
 ### Critical — gameState==5 disarm was unreachable (T2-Sonnet REJECT + T3-Sonnet REJECT + T3-Opus CONCERN + T4-Sonnet CONCERN convergent)
 
@@ -2259,7 +2258,7 @@ Both T4 verifiers (Sonnet + Opus) flagged that `<local-releases>/eqswitch/VERSIO
 
 ### Bug
 
-Reported live by Nate: ran team3 (accounts that stop at char select), pressed Quit on `gotquiz` at charselect. Client returned to the login/server-select screen, became laggy and unclickable, eventually timed out at server select. `gotquiz1` (in-game on the same launch) was fine.
+Reported live: ran team3 (accounts that stop at char select), pressed Quit on `gotquiz` at charselect. Client returned to the login/server-select screen, became laggy and unclickable, eventually timed out at server select. `gotquiz1` (in-game on the same launch) was fine.
 
 ### Root cause
 
@@ -2320,7 +2319,7 @@ v3.22.61's text said "Teams 5-12 fire via tray right-click → Teams submenu onl
 
 ### 1. eqgame.exe taskbar icon (UX polish)
 
-Screenshot from Nate's smoke after v3.22.60 deploy: taskbar preview for eqgame shows a generic placeholder square instead of EQ's icon. Investigation:
+Screenshot from the smoke after v3.22.60 deploy: taskbar preview for eqgame shows a generic placeholder square instead of EQ's icon. Investigation:
 
 - `eqgame.exe` ships with a valid 32×32 icon resource (confirmed via `[System.Drawing.Icon]::ExtractAssociatedIcon`).
 - Dalaya's `eqgame.exe` never calls `SetClassLong(GCLP_HICON)` or sends `WM_SETICON` to its own windows on startup, so Windows has nothing to render on the per-window surfaces (taskbar, alt-tab, window menu) and falls back to a generic placeholder.
@@ -2351,7 +2350,7 @@ Two doc-only items the v3.22.58 verifier swarm flagged that didn't ride in v3.22
 
 v3.22.59 diagnostic logging proved the "phantom swap" at 08:49:49 was NOT keyboard-triggered (zero `KeyboardHook: callback POSTED` + zero `OnSwitchKey: ENTRY` in the log window). The actual cause: the LoginComplete-deferred 15s timer in `TrayManager.cs:248` calls `ApplyDeferredCosmetics(pid)` which in multimonitor mode runs `ArrangeWindows` on EVERY client → `ApplySlimTitlebar` on the foreground client → `SetWindowLongPtr` + `SetWindowPos(SWP_FRAMECHANGED)` → brief frame redraw the user perceives as a swap, even though the window style and position already match (the call is a no-op semantically but `SWP_FRAMECHANGED` still triggers WM_NCCALCSIZE redraw).
 
-Timing in Nate's smoke log:
+Timing in the smoke log:
 - `08:49:33.711` AutoLogin complete (both clients in-game)
 - `08:49:35.014` AutoLogin: resumed slim titlebar guard timer
 - `08:49:49.090` ApplyDeferredCosmetics fires for PID 16948 (15s defer post-LoginComplete)
@@ -2408,7 +2407,7 @@ Screenshot evidence: the 3-col layout was wrapping cells like `"T3: raistlin + N
 
 ### 4. Phantom backslash swap — diagnostic instrumentation (NOT a fix)
 
-Nate's 2026-05-27 smoke after the v3.22.58 deploy reported a `\` swap firing ~8 seconds after his last keypress (after Team 12 launch + several manual swaps + idle). The v3.22.58 changes do NOT touch any input-handling code (FireTeam(N) is team-number-generic, was already shipping for Teams 1-6), so this is likely a pre-existing issue surfaced by the smoke, not a v3.22.58 regression.
+A 2026-05-27 smoke after the v3.22.58 deploy showed a `\` swap firing ~8 seconds after the last keypress (after Team 12 launch + several manual swaps + idle). The v3.22.58 changes do NOT touch any input-handling code (FireTeam(N) is team-number-generic, was already shipping for Teams 1-6), so this is likely a pre-existing issue surfaced by the smoke, not a v3.22.58 regression.
 
 The log at deploy time has no per-hook-fire instrumentation, so the trigger source (kbd hook vs tray menu vs programmatic) cannot be identified from the existing `"SwitchKey: swapped..."` log line. v3.22.59 adds:
 
@@ -2446,7 +2445,7 @@ Autologin Teams subwindow now exposes 12 teams instead of 6. Teams 7-12 are deli
 Per screenshot feedback — the team-summary hint was `FgDimGray` on the card's medium-purple interior, which made the per-team text hard to read at glance. With 12 teams that's worse, so the upgrade is two-part:
 
 - Card height grew `84 → 130` to fit 4 lines.
-- Hint text moved out of `DarkTheme.AddCardHint` (FgDimGray + italic) into a `BgDark` (32,28,42) inset `Panel` with `FixedSingle` border, holding a label with `FgWhite` (235,232,240) text. Reads as a high-contrast "black box" surface against the card — Nate's term from the marked-up screenshot.
+- Hint text moved out of `DarkTheme.AddCardHint` (FgDimGray + italic) into a `BgDark` (32,28,42) inset `Panel` with `FixedSingle` border, holding a label with `FgWhite` (235,232,240) text. Reads as a high-contrast "black box" surface against the card.
 
 ### What stayed bounded (anti-scope-creep firewall)
 
@@ -2495,7 +2494,7 @@ Two unrelated changes bundled into the same patch — both shipped same session.
 
 ### 1. DarkTitlebar default flipped ON
 
-Nate's 2026-05-26 visual review after the v3.22.54 promotion to the Video tab: *"make dark titlebar enabled by default, it looks good."* The DWM immersive dark caption (`DWMWA_USE_IMMERSIVE_DARK_MODE`) sits less obtrusively over EQ's dark fantasy chrome than the default white Windows caption, especially in slim-titlebar mode where the caption is exposed inside the monitor.
+Dark titlebar is now on by default, after a 2026-05-26 visual review of the v3.22.54 promotion to the Video tab. The DWM immersive dark caption (`DWMWA_USE_IMMERSIVE_DARK_MODE`) sits less obtrusively over EQ's dark fantasy chrome than the default white Windows caption, especially in slim-titlebar mode where the caption is exposed inside the monitor.
 
 - `Config/AppConfig.cs` — `WindowLayout.DarkTitlebar` default `false` → `true`.
 - `UI/SettingsForm.cs` — checkbox-declaration comment updated to reflect the new default.
@@ -2535,7 +2534,7 @@ This CHANGELOG entry uses *symbol references* (e.g. `UpdateHookConfig()`, `Updat
 
 ## v3.22.55 — Apply slim-titlebar during autologin (login-screen offset fix) (2026-05-26)
 
-UI-only release; Native DLLs unchanged. Field-tested response to Nate's v3.22.54 right-click → Launch client screenshot.
+UI-only release; Native DLLs unchanged. Field-tested response to a v3.22.54 right-click → Launch client screenshot.
 
 ### What changed
 
@@ -2559,19 +2558,19 @@ The replaced early-return was over-broad — its comment listed `SetWindowPos`/`
 
 ### Known not-yet-addressed
 
-- **Background client flashes twice on Launch Team after both chars in-game** (Nate 2026-05-26). Hypothesis: `RaiseClientsAboveTaskbar` does TOPMOST↔NOTOPMOST on every client in the list, so PID1's dance drags PID2 through it too — v3.22.46's gate-2 active-EQ-other-PID skip suppresses PID2's *own* trigger but not its participation in PID1's list. Deferred to a follow-up — applying slim earlier here may change flash timing, so worth observing post-v3.22.55 before piling on a fix.
+- **Background client flashes twice on Launch Team after both chars in-game** (2026-05-26). Hypothesis: `RaiseClientsAboveTaskbar` does TOPMOST↔NOTOPMOST on every client in the list, so PID1's dance drags PID2 through it too — v3.22.46's gate-2 active-EQ-other-PID skip suppresses PID2's *own* trigger but not its participation in PID1's list. Deferred to a follow-up — applying slim earlier here may change flash timing, so worth observing post-v3.22.55 before piling on a fix.
 
 ---
 
 ## v3.22.54 — Horizontal 1px nudge, Detach removal, DarkTitlebar UX move, General-tab padding (2026-05-26)
 
-UI-only release; Native DLLs unchanged. Field-tested response to Nate's v3.22.53 upgrade session.
+UI-only release; Native DLLs unchanged. Field-tested response to a v3.22.53 upgrade session.
 
 ### Changes
 
 1. **`Layout.HorizontalNudgePx` config + UI** — new ±10 px slim-mode horizontal shift. User reported a 1 px desktop sliver on the RIGHT edge of slim-titlebar windows with the LEFT edge flush. Setting `HorizontalNudgePx = 1` shifts the entire window +1 px right (gap moves from right to left edge; right becomes flush). Default 0. Applied in `ComputeSlimTitlebarOuterRect` — the single per-monitor entry point — so every slim apply path picks it up uniformly (single-screen, multi-monitor, foreground hook, guard timer). Surfaced in Settings → Video → Offsets... dialog with a section divider distinguishing slim-mode (Horizontal Nudge) from non-slim mode (Offset X/Y/Top Offset). The latter three only take effect when Fullscreen Window is OFF — added explicit hint copy so users don't tweak fields that do nothing in their current config.
 
-2. **Detach Hooks menu item removed.** User: *"i tried the detach hook again and the game was working but was minimized and it still crashed. so i dont think we need to provide the detach hook feature tbh"*. Pulled the user-facing surface from the Clients submenu + the `OnDetachHooksMenuItem` confirmation MessageBox. `EjectFromAllInjectedClients` method + `_injectedPids` tracking + `RefreshDetachMenuState` (now a no-op) kept in place — load-bearing for the hook DLL lifecycle and trivially re-attachable to a programmatic surface if needed later. `ClientsMenuAdminItemCount` dropped 3 → 2 (Force-Kill + separator only).
+2. **Detach Hooks menu item removed.** In a retest the game was working but minimized, and still crashed after detaching, so the feature wasn't worth offering. Pulled the user-facing surface from the Clients submenu + the `OnDetachHooksMenuItem` confirmation MessageBox. `EjectFromAllInjectedClients` method + `_injectedPids` tracking + `RefreshDetachMenuState` (now a no-op) kept in place — load-bearing for the hook DLL lifecycle and trivially re-attachable to a programmatic surface if needed later. `ClientsMenuAdminItemCount` dropped 3 → 2 (Force-Kill + separator only).
 
 3. **DarkTitlebar checkbox promoted from Wrapper dialog to Video tab → Window Style card** at the bottom under "Maximize on Launch". User: feature didn't appear to work (turned out it was just never enabled — default off, no Layout fields in config). Moving it from the buried two-clicks-deep "Advanced..." dialog up to the main Window Style card makes it discoverable. Hint: *"DWM immersive dark caption (Win10 1809+/11)"*. Card height bumped 112 → 138 to fit. Removed the chkDark local, dialog growth (+42 px), reset entry, and OK write-back from `ShowWrapperDialog`.
 
@@ -2605,19 +2604,19 @@ User asked what the Offset X / Offset Y / Top Offset fields actually do. They sa
 
 ## v3.22.53 — Dalaya.exe shortcut, Clients submenu reshuffle, `\` debounce, titlebar visibility, dark titlebar, LaunchOne autologin opt-in (2026-05-26)
 
-UI + small Core release; Native DLLs unchanged. Bundled response to Nate's field session covering 8 items.
+UI + small Core release; Native DLLs unchanged. Bundled response to a field session covering 8 items.
 
 ### Changes
 
-1. **Default desktop shortcut renamed to `Dalaya.exe.lnk`.** `Path.Combine(desktopPath, "EQSwitch.lnk")` → `"Dalaya.exe.lnk"` in `StartupManager.cs`. Cleanup-on-create now also sweeps legacy names (`EQSwitch.lnk`, `EQSwitch.exe.lnk`) so users don't end up with two shortcuts after upgrade. `Core/UninstallHelper.cs` + `uninstall.bat` updated to delete all three names on uninstall. **DalayaPatcher verification attempted:** binary at `C:/Users/<user>/proggy/Everquest/dalaya_patcher/dalaya_patcher.exe` is 18 MB with stripped/encrypted ASCII strings — couldn't confirm its shortcut convention without executing it (which would modify the game install). Proceeding with `Dalaya.exe.lnk` per Nate's stated intent.
+1. **Default desktop shortcut renamed to `Dalaya.exe.lnk`.** `Path.Combine(desktopPath, "EQSwitch.lnk")` → `"Dalaya.exe.lnk"` in `StartupManager.cs`. Cleanup-on-create now also sweeps legacy names (`EQSwitch.lnk`, `EQSwitch.exe.lnk`) so users don't end up with two shortcuts after upgrade. `Core/UninstallHelper.cs` + `uninstall.bat` updated to delete all three names on uninstall. **DalayaPatcher verification attempted:** binary at `C:/Users/<user>/proggy/Everquest/dalaya_patcher/dalaya_patcher.exe` is 18 MB with stripped/encrypted ASCII strings — couldn't confirm its shortcut convention without executing it (which would modify the game install). Proceeding with `Dalaya.exe.lnk` as intended.
 
 2. **Force-Kill + Detach moved INTO the Clients submenu.** Previously top-level peers of `Clients` and `Process Manager`. Now at the top of the Clients submenu with a separator underneath. Both target the same set of running `eqgame.exe` processes the Clients submenu lists. Constructed as fields (`_forceKillMenu`, `_detachItem`, `_clientsAdminSeparator`) so `UpdateClientMenu` can rebuild the per-client list below them without disposing the cached refs — `RefreshDetachMenuState` relies on `_detachItem` staying alive across rebuilds.
 
 3. **Clients submenu default keyboard focus.** New `_clientsMenu.DropDownOpened` handler calls `SelectClientsMenuDefault()` which walks from `ClientsMenuAdminItemCount` (skips Force-Kill + Detach + separator) and selects the first enabled client item. Opening the Clients submenu lands focus on the first client (or Refresh row if no clients), not on Force-Kill. Up/down keys traverse clients immediately; Force-Kill is one Up away if needed.
 
-4. **Detach Hooks UX rewrite.** Label: `"Detach Hooks from Running Clients"` → `"Detach EQSwitch from Running Clients"`. Tooltip + MessageBox copy rewritten with WHAT THIS DOES / WHAT THIS DOES NOT DO / RISK sections — old copy led with FreeLibrary jargon and didn't explain why a user would want this. Nate ran it once and the popup didn't make the purpose obvious (his crash continued; he thought Detach should have prevented it). New copy makes it loud: clean-exit hatch so EQSwitch can close without taking eqgame down. NOT a crash-prevention tool — if eqgame is already corrupting itself, detaching won't help.
+4. **Detach Hooks UX rewrite.** Label: `"Detach Hooks from Running Clients"` → `"Detach EQSwitch from Running Clients"`. Tooltip + MessageBox copy rewritten with WHAT THIS DOES / WHAT THIS DOES NOT DO / RISK sections — old copy led with FreeLibrary jargon and didn't explain why a user would want this. In field use the popup didn't make the purpose obvious (the crash continued, and Detach was expected to have prevented it). New copy makes it loud: clean-exit hatch so EQSwitch can close without taking eqgame down. NOT a crash-prevention tool — if eqgame is already corrupting itself, detaching won't help.
 
-5. **`\` switch-key debounce.** `KeyboardHookManager.HookCallback` added per-VK timestamp gate (`_lastFireTickByVk` + `RepeatDebounceMs = 80`). Closes two real-world causes of the "extra swap" Nate reported: (a) hardware key-bounce (some mechanical keyboards generate 2 fast `WM_KEYDOWN`s from one press, ~10–40 ms apart); (b) OS typematic auto-repeat — holding `\` for >~400 ms triggers Windows repeat at ~30 Hz. `KBDLLHOOKSTRUCT` has no autorepeat flag (unlike standard `WM_KEYDOWN lParam` bit 30), so timestamp window is the only reliable filter. 80 ms is tight enough that deliberate fast tapping (60–80 ms/press cadence is already faster than most humans sustain) is preserved while bounces and the slowest autorepeat tick are absorbed. Duplicate is **swallowed** (still returns `(IntPtr)1`) so the focused window doesn't see the second `\` either — only the callback is suppressed.
+5. **`\` switch-key debounce.** `KeyboardHookManager.HookCallback` added per-VK timestamp gate (`_lastFireTickByVk` + `RepeatDebounceMs = 80`). Closes two real-world causes of the reported "extra swap": (a) hardware key-bounce (some mechanical keyboards generate 2 fast `WM_KEYDOWN`s from one press, ~10–40 ms apart); (b) OS typematic auto-repeat — holding `\` for >~400 ms triggers Windows repeat at ~30 Hz. `KBDLLHOOKSTRUCT` has no autorepeat flag (unlike standard `WM_KEYDOWN lParam` bit 30), so timestamp window is the only reliable filter. 80 ms is tight enough that deliberate fast tapping (60–80 ms/press cadence is already faster than most humans sustain) is preserved while bounces and the slowest autorepeat tick are absorbed. Duplicate is **swallowed** (still returns `(IntPtr)1`) so the focused window doesn't see the second `\` either — only the callback is suppressed.
 
 6. **Default tray clicks: Single=None, Double=LaunchOne.** Was `Single=LaunchOne, Double=None`. Reduces accidental spawns; double-click is the deliberate action.
 
@@ -2634,9 +2633,9 @@ UI + small Core release; Native DLLs unchanged. Bundled response to Nate's field
 ### Trade-offs
 
 - **DalayaPatcher convention couldn't be verified mechanically.** Binary has stripped ASCII/UTF-16 strings; `upx -d` reports "not packed by UPX" (matches were coincidental). Confirming would require executing the patcher in a sandbox — overkill for a naming choice. Easy to adjust later if needed.
-- **Detach Hooks crash-prevention misconception:** Nate's crash continued after running Detach + closing EQSwitch. Expected — Detach removes EQSwitch from the picture but if eqgame.exe is already mid-crash (DX deadlock, zone-load OOM, native vtable corruption), nothing EQSwitch can do will recover it. Real "client is stuck" recovery is Force-Kill Stuck Client, now one row up in the same Clients submenu.
+- **Detach Hooks crash-prevention misconception:** the crash continued after running Detach + closing EQSwitch. Expected — Detach removes EQSwitch from the picture but if eqgame.exe is already mid-crash (DX deadlock, zone-load OOM, native vtable corruption), nothing EQSwitch can do will recover it. Real "client is stuck" recovery is Force-Kill Stuck Client, now one row up in the same Clients submenu.
 - **80 ms debounce sweet spot:** catches typematic autorepeat (~33 ms intervals after the initial delay) AND hardware bounce (~10–40 ms). 100 ms would start clipping the fastest deliberate tap-tap-tap.
-- **TitlebarOffset 18 vs Nate's "2 px down" eyeball estimate (which would have been 15):** at 15 the title starts to show but the `−`/`X` buttons (~22 px down in Win11's caption) are still hidden. 18 exposes a small sliver of the button tops — matches the WinEQ2 reference Nate cited. Settings → Video → Advanced has the knob; 14–17 for "title text only", 22–26 for "full button hit-target".
+- **TitlebarOffset 18 vs the "2 px down" eyeball estimate (which would have been 15):** at 15 the title starts to show but the `−`/`X` buttons (~22 px down in Win11's caption) are still hidden. 18 exposes a small sliver of the button tops — matches the WinEQ2 reference. Settings → Video → Advanced has the knob; 14–17 for "title text only", 22–26 for "full button hit-target".
 - **`DefaultLaunchOneAccount` no Settings UI yet:** the right surface is Accounts tab (radio: "Set as LaunchOne default" per account) or Settings → Hotkeys → Tray Clicks card. Both are bigger UX changes than tonight's scope. JSON-edit path is the same hand-edit path used for the 10 autologin-timing tunables since v3.15.2 — documented in `AppConfig.LaunchConfig.DefaultLaunchOneAccount` field comment.
 - **Settings reload propagation:** new fields (`DarkTitlebar`, `DefaultLaunchOneAccount`) added to all THREE required sites per `[[reference_settings_apply_dual_propagation_bug]]` — `AppConfig` initializer, `SettingsForm.BuildAppConfig` round-trip, and `TrayManager.ReloadConfigCore`. Skipping any one silently drops the field on Settings → Apply.
 
@@ -2692,7 +2691,7 @@ Files modified across all rounds: `Core/KeyboardHookManager.cs`, `Core/NativeMet
 
 ## v3.22.52 — ShowMenu save round-trip fix + Hotkeys tab hint clipping (2026-05-26)
 
-UI-only release; Native DLLs unchanged. Field-reported by Nate: *"i change ctrl+alt+E in Right click menu section general tab to ctrl+alt+M and save and come back and its still ctrl alt e"*. Plus: *"the words 'bypasses' and anything after also disappears in the hotkeys tab"* (hint text clipping).
+UI-only release; Native DLLs unchanged. Field-reported: changing the Right Click Menu hotkey from Ctrl+Alt+E to Ctrl+Alt+M on the General tab didn't survive a save. Also, the hint text on the Hotkeys tab was cut off from the word "bypasses" onward.
 
 ### Root cause #1 — ShowMenu propagation missing in ReloadConfigCore
 
@@ -2731,11 +2730,11 @@ With a comment that flags the recurring class so the next person hits the warnin
 
 ## v3.22.51 — submenu direction split: right-click keeps Right, hotkey-only goes Left (2026-05-26)
 
-UI-only release; Native DLLs unchanged. Field-reported by Nate immediately after v3.22.50: *"problem, we want to right click menu to still go to the right side like it used to, and only our new Ctrl-Alt-M menu to open to the left"*. v3.22.50's unconditional sweep at the end of `BuildContextMenu` forced ALL paths to open submenus leftward, breaking the muscle-memory of the existing right-click flow (where some submenus — videoMenu, launcherMenu, forceKillMenu — explicitly opened Right and that was the desired UX).
+UI-only release; Native DLLs unchanged. Field-reported immediately after v3.22.50: the right-click menu should still open to the right as before, and only the new Ctrl+Alt+M menu should open to the left. v3.22.50's unconditional sweep at the end of `BuildContextMenu` forced ALL paths to open submenus leftward, breaking the muscle-memory of the existing right-click flow (where some submenus — videoMenu, launcherMenu, forceKillMenu — explicitly opened Right and that was the desired UX).
 
 ### Root cause split
 
-- **Right-click path** anchors at the cursor (wherever Nate clicked the tray icon). WinForms' auto-flip generally works for this path because submenu space is computed relative to the cursor, and Nate's tray-icon-right-click cursor is well-positioned for Right-opening submenus.
+- **Right-click path** anchors at the cursor (wherever the tray icon was clicked). WinForms' auto-flip generally works for this path because submenu space is computed relative to the cursor, and the cursor for a tray-icon right-click is well-positioned for Right-opening submenus.
 - **Ctrl+Alt+M hotkey path** always anchors at the bottom-right corner of the primary monitor's `WorkingArea`. That's the worst case for Right-opening submenus on a multi-monitor setup — they spill onto the screen to the right.
 
 The right fix is path-specific direction, not a global override.
@@ -2774,7 +2773,7 @@ Three changes in `UI/TrayManager.cs`:
 
 ## v3.22.50 — submenu bleed onto secondary monitor (2026-05-26)
 
-UI-only release; Native DLLs unchanged. Field-reported by Nate immediately after v3.22.49 deploy: *"problem, because it opens on the system tray - the submenus like accounts and characters bleed off onto the other screen any thoughts"*.
+UI-only release; Native DLLs unchanged. Field-reported immediately after v3.22.49 deploy: because the menu opens at the system tray, submenus such as Accounts and Characters ran off onto the other screen.
 
 ### Root cause
 
@@ -2807,13 +2806,13 @@ Forces every top-level menu item with a submenu to open leftward (toward the pri
 
 ## v3.22.49 — ShowMenu hotkey: toggle, activation, logging, Settings UI (2026-05-26)
 
-UI-only release; Native DLLs unchanged. Field-reported by Nate immediately after v3.22.48 deploy: *"it took like 4 presses at first for it to show up, idk if u have any logging to see why. also when i press ctrl+alt+E again the menu won't disappear"*. Plus a UX-completeness ask: surface the hotkey in Settings (General tab + Hotkeys tab) instead of leaving it as a config-file-edit-only field. Default key changed `Ctrl+Alt+E` → `Ctrl+Alt+M` per request (M for "Menu", easier to discover).
+UI-only release; Native DLLs unchanged. Field-reported immediately after v3.22.48 deploy: the menu took about 4 presses to show up at first, and pressing Ctrl+Alt+E again didn't close it. Plus a UX-completeness ask: surface the hotkey in Settings (General tab + Hotkeys tab) instead of leaving it as a config-file-edit-only field. Default key changed `Ctrl+Alt+E` → `Ctrl+Alt+M` per request (M for "Menu", easier to discover).
 
 ### Root causes
 
 **1. "4 presses to show up" — same-band activation race against EQ's slim-titlebar TOPMOST.**
 
-`ToolStripDropDown.Show(Point, Direction)` internally calls `ShowWindow(SW_SHOWNOACTIVATE)` after creating its underlying window with `WS_EX_TOPMOST`. So the menu does land in the TOPMOST z-band as designed — but it doesn't take foreground/activation. When EQ is foreground with slim-titlebar mode active, its window is ALSO TOPMOST (slim-titlebar strips WS_THICKFRAME and reaches the same TOPMOST band — see `Core/WindowManager.cs` slim-titlebar handling). Within the TOPMOST band, paint order is governed by activation order; EQ's prior activation wins, and our menu renders invisibly underneath it. Successive presses eventually shifted activation enough (or Nate happened to mouse-over the right spot) that the menu became visible — making it look like an intermittent hotkey-registration issue when the actual cause was z-order within a shared band.
+`ToolStripDropDown.Show(Point, Direction)` internally calls `ShowWindow(SW_SHOWNOACTIVATE)` after creating its underlying window with `WS_EX_TOPMOST`. So the menu does land in the TOPMOST z-band as designed — but it doesn't take foreground/activation. When EQ is foreground with slim-titlebar mode active, its window is ALSO TOPMOST (slim-titlebar strips WS_THICKFRAME and reaches the same TOPMOST band — see `Core/WindowManager.cs` slim-titlebar handling). Within the TOPMOST band, paint order is governed by activation order; EQ's prior activation wins, and our menu renders invisibly underneath it. Successive presses eventually shifted activation enough (or the mouse happened to pass over the right spot) that the menu became visible — making it look like an intermittent hotkey-registration issue when the actual cause was z-order within a shared band.
 
 This is a different failure than the v3.22.48 CHANGELOG's z-band rationale claimed. The v3.22.48 wording said "the menu activates itself on Show()" — that's wrong on the mechanism. `ToolStripDropDown.Show` explicitly does NOT activate (`SW_SHOWNOACTIVATE`). The Start-menu-dismissal-as-side-effect read was therefore also misleading; what actually dismisses Start is the user pressing a hotkey directed at our process (focus diverted away from Start's HWND). Pre-v3.22.49 CHANGELOG corrected by reference here, not edited in place (history is history).
 
@@ -2840,14 +2839,14 @@ Every other tray action (left/middle click, hotkey-routed actions via `ExecuteTr
 
 **`UI/SettingsForm.cs`** — three additions:
 - General tab → EverQuest Setup card: card height bumped 118 → 148, new row "Right click menu:" below Exe/Args with a 120px-wide hotkey textbox (fits "Ctrl+Alt+Shift+E" max). `y += 126` → `y += 156` to push subsequent cards down.
-- Hotkeys tab: new "Right Click Menu" card (60px tall, single row, "Show Menu:" label + 120px box) inserted between Window Switching and Actions Launcher per Nate's specified placement.
+- Hotkeys tab: new "Right Click Menu" card (60px tall, single row, "Show Menu:" label + 120px box) inserted between Window Switching and Actions Launcher.
 - Mirroring: General↔Hotkeys textboxes sync via `TextChanged` handlers (same pattern as `_txtSwitchKey` / `_txtSwitchKeyGeneral` mirror introduced earlier).
 - Load (`PopulateFromConfig`), save (`BuildAppConfig`), and dispose (`DisposeControlFonts`) wired.
 - Conflict-check tuples (4 sites: `OpenAccountHotkeysDialog`, `OpenCharacterHotkeysDialog`, `OpenTeamHotkeysDialog`, `CheckAllHotkeyConflicts`) extended with `("Show Menu", _txtShowMenuGeneral.Text.Trim())` so the dialog warns on collision with any account/character/team hotkey.
 
 ### Trade-offs
 
-- **SetForegroundWindow restrictions:** Win10+ Foreground Lock Timeout can block `SetForegroundWindow` calls from non-foreground processes. Our hotkey path runs in-process when the user just pressed a key bound to our window, which counts as a foreground-input event for that process per `GetForegroundWindow`/`AllowSetForegroundWindow` rules — so we're allowed to take foreground. If it ever fails, the menu still appears (just maybe behind EQ), and the user can left-click anywhere in the EQ window to drop EQ from foreground, then re-press the hotkey. Worst case is the v3.22.48 behaviour, which Nate already experienced.
+- **SetForegroundWindow restrictions:** Win10+ Foreground Lock Timeout can block `SetForegroundWindow` calls from non-foreground processes. Our hotkey path runs in-process when the user just pressed a key bound to our window, which counts as a foreground-input event for that process per `GetForegroundWindow`/`AllowSetForegroundWindow` rules — so we're allowed to take foreground. If it ever fails, the menu still appears (just maybe behind EQ), and the user can left-click anywhere in the EQ window to drop EQ from foreground, then re-press the hotkey. Worst case is the v3.22.48 behaviour.
 - **Toggle behaviour matches tray right-click expectation** but differs from "hotkey re-fire builds new menu" pattern some apps use. The codebase already has `_contextMenu.Visible` check in `UpdateClientMenu` (line ~2178) using the same pattern — consistent.
 - **Card-layout y-offsets** (General tab `y += 126` → `y += 156`; Hotkeys tab `y += 98` then new `y += 68` before Actions Launcher) push subsequent cards down by 30 / 68px respectively. Settings form has scrolling; no card clipping.
 - **Hotkey conflict reporting** continues through the existing `failedKeys` balloon on `RegisterHotkeys` failure path. If `Ctrl+Alt+M` happens to be claimed by another running app, the user gets the same loud warning as any other conflict — no special-casing needed.
@@ -2857,7 +2856,7 @@ Every other tray action (left/middle click, hotkey-routed actions via `ExecuteTr
 
 ## v3.22.48 — global hotkey to pop the tray menu above the clock (2026-05-26)
 
-UI-only release; Native DLLs unchanged. Field-reported by Nate 2026-05-26: pressing the Windows key to summon an auto-hidden taskbar so he can right-click the EQSwitch tray icon also pops the Start menu — and the Start menu's host (`StartMenuExperienceHost.exe`) sits in a higher Win11 z-band than user-mode TOPMOST windows, so it composites on top of any tray menu we open underneath it.
+UI-only release; Native DLLs unchanged. Field-reported 2026-05-26: pressing the Windows key to summon an auto-hidden taskbar in order to right-click the EQSwitch tray icon also pops the Start menu — and the Start menu's host (`StartMenuExperienceHost.exe`) sits in a higher Win11 z-band than user-mode TOPMOST windows, so it composites on top of any tray menu we open underneath it.
 
 ### Root cause (it's the OS, not us)
 
@@ -2890,7 +2889,7 @@ A `ContextMenuStrip.Show()` popup activates itself — that focus shift causes W
 
 ## v3.22.47 — kill the 6 s post-world-load slim-titlebar latency (2026-05-25)
 
-UI-only release; Native DLLs unchanged. Field-reported by Nate 2026-05-25 immediately after v3.22.46 deploy: *"once inworld, it does take a bit too long b4 it fixes the window tbh, its an awkward 6sec ish b4 user has a working screen, which prob will cost us users because wineq2.exe doesnt have this issue with their window and we inspired ours from there"*.
+UI-only release; Native DLLs unchanged. Field-reported 2026-05-25 immediately after v3.22.46 deploy: once in-world, it took an awkward 6 seconds or so before the window was fixed and usable, which WinEQ2 doesn't suffer from.
 
 ### Root cause
 
@@ -2899,7 +2898,7 @@ Pre-v3.22.47 the slim-titlebar safety-net timer in `TrayManager` ran with two pe
 1. **`guardInterval = 5000ms` when any hook DLL was injected.** Comment: *"the DLL handles positioning from inside the process, so we increase the guard interval (backup only)"*. With injection active the C# fall-back fired every 5 s instead of every 500 ms.
 2. **`ApplySlimTitlebarToAll` skipped injected clients entirely.** Comment: *"the DLL handles it from inside, no need for external repositioning"* — the C# guard never even checked injected clients' bounds, leaving the in-process hook as the sole positioning authority.
 
-The in-process hook DLL intercepts `SetWindowPos` and `MoveWindow` inside `eqgame.exe` (per `Native/eqswitch-hook.cpp`). EQ's world-load DX device reset can change the window through paths the hook doesn't observe (style changes via `SetWindowLongPtr`, direct `WM_SIZE` dispatches, `ShowWindow` calls). When that happened, the window stayed in EQ's chosen dimensions until an unrelated event (next foreground change, manual Fix Windows, etc.) triggered re-apply — Nate's reported ~6 s of awkward unstyled window.
+The in-process hook DLL intercepts `SetWindowPos` and `MoveWindow` inside `eqgame.exe` (per `Native/eqswitch-hook.cpp`). EQ's world-load DX device reset can change the window through paths the hook doesn't observe (style changes via `SetWindowLongPtr`, direct `WM_SIZE` dispatches, `ShowWindow` calls). When that happened, the window stayed in EQ's chosen dimensions until an unrelated event (next foreground change, manual Fix Windows, etc.) triggered re-apply — the reported ~6 s of awkward unstyled window.
 
 WinEQ2 doesn't have this delay; presumably its in-process hook intercepts a richer event surface (WM_SIZE, style changes, etc.) so it catches every resize the instant EQ tries one. Bringing parity by extending the Native hook is the proper long-term fix, but a much cheaper one-line change is removing the C# safety-net's perf shortcuts.
 
@@ -2923,13 +2922,13 @@ Two changes in `UI/TrayManager.cs` + one in `Core/WindowManager.cs`:
 
 ### What about the X-button sliver loss in v3.22.46?
 
-Nate flagged that in v3.22.45 a sliver of the X (close) button used to be visible bleeding onto DISPLAY1. v3.22.46's adjacency clip removed that bleed — and the X sliver was the same pixels, so it disappeared too. This is a deliberate trade-off, accepted as "minor" by Nate. If the X-sliver visibility is ever wanted back, the right knob is `Layout.TitlebarOffset` (currently 13 → bigger value shows more of the caption inside primary monitor) — NOT undoing the adjacency clip.
+In v3.22.45 a sliver of the X (close) button used to be visible bleeding onto DISPLAY1. v3.22.46's adjacency clip removed that bleed — and the X sliver was the same pixels, so it disappeared too. This is a deliberate, minor trade-off. If the X-sliver visibility is ever wanted back, the right knob is `Layout.TitlebarOffset` (currently 13 → bigger value shows more of the caption inside primary monitor) — NOT undoing the adjacency clip.
 
 ---
 
 ## v3.22.46 — multi-monitor bleed-clip + post-login dance dedupe (2026-05-25)
 
-UI-only release; Native DLLs unchanged. Three field-reported issues from Nate's first real session on v3.22.45, fixed together because they share the same code paths (slim-titlebar apply + post-login cosmetics).
+UI-only release; Native DLLs unchanged. Three field-reported issues from the first real session on v3.22.45, fixed together because they share the same code paths (slim-titlebar apply + post-login cosmetics).
 
 ### Symptoms
 
@@ -2953,7 +2952,7 @@ UI-only release; Native DLLs unchanged. Three field-reported issues from Nate's 
 
 ### Tests
 
-8 new adjacency cases added to `OuterRectMathTests.cs`: single-monitor passthrough, right-neighbor (Nate's setup), left-neighbor, 3-monitor primary-in-middle, non-overlapping (false-positive defense), corner-touch (half-open interval check), bottom-neighbor, and composition test confirming the Nate-setup outer rect is exactly `(-8, -18, 1928, 1106)` with `client.Right == monitor.Right - 8`. Existing 41 assertions from v3.22.45 pass unchanged — `ComputeOuterRectFromBleeds`'s signature didn't move; only `ComputeSlimTitlebarOuterRect`'s caller pre-clips the bleeds.
+8 new adjacency cases added to `OuterRectMathTests.cs`: single-monitor passthrough, right-neighbor (the reported setup), left-neighbor, 3-monitor primary-in-middle, non-overlapping (false-positive defense), corner-touch (half-open interval check), bottom-neighbor, and composition test confirming the outer rect for that setup is exactly `(-8, -18, 1928, 1106)` with `client.Right == monitor.Right - 8`. Existing 41 assertions from v3.22.45 pass unchanged — `ComputeOuterRectFromBleeds`'s signature didn't move; only `ComputeSlimTitlebarOuterRect`'s caller pre-clips the bleeds.
 
 ### Behavioural notes
 
@@ -3221,17 +3220,17 @@ Per `reference_verifier_round_diminishing_returns_signal` — the v3.22.34→41 
 
 ## v3.22.41 — RaiseClientsAboveTaskbar: skip SwitchToClient when candidate is already foreground (2026-05-23)
 
-Same-day same-session follow-on to v3.22.40 — closes the focus-bounce-at-char-select issue Nate observed in the 13:38 team1 live smoke immediately after v3.22.40 deployed.
+Same-day same-session follow-on to v3.22.40 — closes the focus-bounce-at-char-select issue observed in the 13:38 team1 live smoke immediately after v3.22.40 deployed.
 
 ### Bug pinned in live smoke
 
-2026-05-23 ~13:39 (Nate, during v3.22.40 team1 smoke at char-select): "both windows looked like they resized and stole focus a few times". Translation: during the ~30s window between team1 launch and both clients reaching char-select, the user-visible behavior was 3–4 focus transfers between clients accompanied by minor resize flashes.
+2026-05-23 ~13:39, during the v3.22.40 team1 smoke at char-select, both windows seemed to resize and steal focus a few times. In detail: during the ~30s window between team1 launch and both clients reaching char-select, the user-visible behavior was 3–4 focus transfers between clients accompanied by minor resize flashes.
 
 ### Root cause — pre-existing v3.22.39 behavior amplified at slow-server latency
 
 `ApplyDeferredCosmetics` (`UI/TrayManager.cs:~206`) fires from BOTH `LoginCredentialsSent` (T+~7s) and `LoginComplete` (T+~30s) per client. With a 2-client autologin team, that's up to 4 fires. Each fire calls `RaiseClientsAboveTaskbar(_processManager.Clients, foregroundActive: eqAlreadyForeground)` — the v3.22.39 "all clients" correction — and the foreground block at `RaiseClientsAboveTaskbar:~1217` unconditionally calls `_windowManager.SwitchToClient(candidate)` even when `candidate` IS the current Windows foreground window.
 
-`SwitchToClient` calls `ShowWindow(SW_RESTORE) + ForceForegroundWindow`, and `ForceForegroundWindow` (`Core/WindowsApi.cs:36`) uses the `AttachThreadInput` + `BringWindowToTop` + `SetForegroundWindow` workaround for Windows' foreground-restrictions — that chain is visible as a focus-grab flash + brief minor resize even when the target is ALREADY the foreground window. With 4 raises × `ForceForegroundWindow` on the same already-foreground client, the visual effect is exactly what Nate described.
+`SwitchToClient` calls `ShowWindow(SW_RESTORE) + ForceForegroundWindow`, and `ForceForegroundWindow` (`Core/WindowsApi.cs:36`) uses the `AttachThreadInput` + `BringWindowToTop` + `SetForegroundWindow` workaround for Windows' foreground-restrictions — that chain is visible as a focus-grab flash + brief minor resize even when the target is ALREADY the foreground window. With 4 raises × `ForceForegroundWindow` on the same already-foreground client, the visual effect is exactly what was reported.
 
 ### Fix
 
@@ -3315,7 +3314,7 @@ The v3.22.40 verifier round (8 agents, normal stakes) surfaced 3 substantive CON
 
 1. **Single-screen ReloadConfig slim-toggle-on gap** (T3-Opus). The v3.22.40 raise in `ReloadConfig` is gated inside `if (isMultiMon && _processManager.Clients.Count > 0)`. Toggling SlimTitlebar ON via Settings Apply while in **single-screen** mode with clients running rebuilds the `_slimTitlebarGuard` timer (lines ~3322-3329) which applies slim bounds on its next tick — but no `RaiseClientsAboveTaskbar` follows. Taskbar slice persists until next focus event. Recoverable, rare trigger (slim is typically a persistent preference), but real regression-class. Fix likely needs immediate `ApplySlimTitlebarToAll` + raise after the guard rebuild in single-screen mode, not just adding a raise.
 
-2. **Switch-hotkey MM-arrange paths missing the dance** (T2-Opus, disputed by T2-Sonnet). `OnSwitchKey` (~803), `OnGlobalSwitchKey` (~874), and the `SwapWindows` tray action (~2468) call `ArrangeWindows` in MM mode which re-applies slim bounds covering the taskbar, then call `SwitchToClient` (which only does `ShowWindow(SW_RESTORE) + ForceForegroundWindow` — no topmost dance). T2-Sonnet argues the foreground transfer naturally demotes the taskbar; T2-Opus argues TOPMOST `WS_EX_TOPMOST` taskbar stays above non-TOPMOST EQ regardless of foreground. The pre-existing behavior (no dance at these sites) has held since the project's history without Nate reporting a regression, so the empirical evidence is on T2-Sonnet's side, but a paired smoke would settle it. Defer until empirically observed in the wild.
+2. **Switch-hotkey MM-arrange paths missing the dance** (T2-Opus, disputed by T2-Sonnet). `OnSwitchKey` (~803), `OnGlobalSwitchKey` (~874), and the `SwapWindows` tray action (~2468) call `ArrangeWindows` in MM mode which re-applies slim bounds covering the taskbar, then call `SwitchToClient` (which only does `ShowWindow(SW_RESTORE) + ForceForegroundWindow` — no topmost dance). T2-Sonnet argues the foreground transfer naturally demotes the taskbar; T2-Opus argues TOPMOST `WS_EX_TOPMOST` taskbar stays above non-TOPMOST EQ regardless of foreground. The pre-existing behavior (no dance at these sites) has held since the project's history without a reported regression, so the empirical evidence is on T2-Sonnet's side, but a paired smoke would settle it. Defer until empirically observed in the wild.
 
 3. **OnToggleMultiMonitor 200ms UI-thread block under hammer-spam** (T3-Sonnet). Each `RaiseClientsAboveTaskbar` call probes each client with a 100ms `SendMessageTimeoutA WM_NULL` for responsiveness. With 2 clients and the 500ms debounce on Alt+M, rapid legal toggles eat 200ms of UI-thread blocking per cycle. Not a crash, bounded by debounce, but user-visible stutter under spam is possible. Cosmetic; defer.
 
@@ -3333,7 +3332,7 @@ v3.22.38 fixed the missing taskbar-coverage call site (`ApplyDeferredCosmetics`)
 
 > "If team1 logs in client A first, ApplyDeferredCosmetics(A) raises A. While A is at top of non-topmost band, client B finishes login 7s later, its ApplyDeferredCosmetics(B) raises B over A. A drops below the taskbar again."
 
-Confirmed in Nate's 2026-05-23 ~13:03 team1 smoke (PIDs 36308 + 34068 with the v3.22.37 native DLLs deployed): both clients reached in-world but "window on gotquiz took a few `\` presses for it to slowly glitch its way into covering the taskbar". Path A trilogy worked correctly (Count=1 for gotquiz1, Count=10 for gotquiz, both heap CEverQuest* pointers — runtime-confirmed) but the per-client raise pattern left z-order broken until the foreground events from Nate's `\`-switching eventually nudged the surviving sibling above the taskbar.
+Confirmed in the 2026-05-23 ~13:03 team1 smoke (PIDs 36308 + 34068 with the v3.22.37 native DLLs deployed): both clients reached in-world but the `gotquiz` window needed a few `\` presses before it covered the taskbar. Path A trilogy worked correctly (Count=1 for gotquiz1, Count=10 for gotquiz, both heap CEverQuest* pointers — runtime-confirmed) but the per-client raise pattern left z-order broken until the foreground events from `\`-switching eventually nudged the surviving sibling above the taskbar.
 
 ### Fix
 
@@ -3369,7 +3368,7 @@ ppEverQuest: export=6B6877D8 -> CEverQuest*=065F29A0
 SHM: charCount=10
 ```
 
-The `CEverQuest*` values are heap addresses (not the storage `0x00EE7CCC` from the v3.22.34 baseline). 2 derefs resolved correctly. Counts match account sizes. The v3.22.37 per-case logging also fired exactly once per PID on the early-poll transient ("both derefs OK but CEverQuest* is null (object not yet constructed, normal in early charselect polls)") then suppressed — one-shot semantics correct. Nate: "both landed in world, very quickly". The 4 alternative explanations enumerated in FINDINGS.md §D (per-process mismatch / async populate race / ASLR / MQ2 export resolution path) are now ruled out by direct measurement.
+The `CEverQuest*` values are heap addresses (not the storage `0x00EE7CCC` from the v3.22.34 baseline). 2 derefs resolved correctly. Counts match account sizes. The v3.22.37 per-case logging also fired exactly once per PID on the early-poll transient ("both derefs OK but CEverQuest* is null (object not yet constructed, normal in early charselect polls)") then suppressed — one-shot semantics correct. Both clients landed in-world very quickly. The 4 alternative explanations enumerated in FINDINGS.md §D (per-process mismatch / async populate race / ASLR / MQ2 export resolution path) are now ruled out by direct measurement.
 
 ### Deploy gotcha noted for future sessions
 
@@ -3379,7 +3378,7 @@ The v3.22.38 ship copied only `EQSwitch.exe` to the install dir, leaving the OLD
 
 ### Bug pinned in live smoke
 
-2026-05-23 ~12:00 team1 smoke (per Nate): both clients reached in-world via autologin but slim-titlebar windows did NOT cover the taskbar. v3.22.32 (this morning) shipped the taskbar-coverage recovery dance (`RaiseClientsAboveTaskbar` — HWND_TOPMOST → HWND_NOTOPMOST + ForceForegroundWindow) and wired it into:
+2026-05-23 ~12:00 team1 smoke: both clients reached in-world via autologin but slim-titlebar windows did NOT cover the taskbar. v3.22.32 (this morning) shipped the taskbar-coverage recovery dance (`RaiseClientsAboveTaskbar` — HWND_TOPMOST → HWND_NOTOPMOST + ForceForegroundWindow) and wired it into:
 
 - `OnArrangeWindows` (the manual Fix Window button path, line ~925)
 - `ClientLost` post-sibling-close recovery (line ~1292)
@@ -3388,7 +3387,7 @@ But MISSED the autologin-completion path: `ApplyDeferredCosmetics` (line ~206) c
 
 ### Fix
 
-Added the `RaiseClientsAboveTaskbar` call at the end of `ApplyDeferredCosmetics`, gated on `_config.Layout.SlimTitlebar` (normal titlebar = no overlap to recover) and using the same `eqAlreadyForeground = GetActiveClient() != null` foreground-gate as the sibling-close recovery path. A background autologin completion (Nate in Discord while clients log themselves in) won't yank focus; a foreground autologin will continue visual continuity.
+Added the `RaiseClientsAboveTaskbar` call at the end of `ApplyDeferredCosmetics`, gated on `_config.Layout.SlimTitlebar` (normal titlebar = no overlap to recover) and using the same `eqAlreadyForeground = GetActiveClient() != null` foreground-gate as the sibling-close recovery path. A background autologin completion (the user in another app while clients log themselves in) won't yank focus; a foreground autologin will continue visual continuity.
 
 ### First full publish since v3.22.34
 
@@ -3508,7 +3507,7 @@ If Path A fires successfully, char-select wall-clock should be unchanged (Path C
 
 ## v3.22.34 — Path A WORKING on Dalaya: correct OFFSET_CHARSELECT_ARRAY + fixed ArrayClassHeader field order (2026-05-23)
 
-The two-bug-deep root cause for "Path A unavailable on Dalaya" — finally pinned with a live `ReadProcessMemory` probe against the in-game `gotquiz` (10-char) + `gotquiz1` (1-char) clients. Both bugs were active in every v3.22.x ship; they masked each other so the failure mode presented as `Count=0` rather than crash/garbage, which is why "confirmed plug-and-play on Dalaya by Nate" comments lingered.
+The two-bug-deep root cause for "Path A unavailable on Dalaya" — finally pinned with a live `ReadProcessMemory` probe against the in-game `gotquiz` (10-char) + `gotquiz1` (1-char) clients. Both bugs were active in every v3.22.x ship; they masked each other so the failure mode presented as `Count=0` rather than crash/garbage, which is why "confirmed plug-and-play on Dalaya" comments lingered.
 
 ### Bug 1 — wrong tree's offset (`0x18EC0` from x64 modern build)
 
@@ -3541,7 +3540,7 @@ Live probe against two in-game clients (`tools/probe-charselect-offset.py`):
 ```
 [PID 40300 gotquiz, 10 chars]    +0x38E6C: Count=10  +0x38E70: Data=0x12A5A900
   slot 0: "Acpots"   slot 1: "Backup"   slot 2: "Healpots"  slot 3: "Jonopua"
-  slot 4: "Nate"     slot 5: "Potiongirl" slot 6: "Potionguy" slot 7: "Staxue"
+  slot 4: "Mychar"   slot 5: "Potiongirl" slot 6: "Potionguy" slot 7: "Staxue"
   slot 8: "Thazguard" slot 9: "Zfree"
 [PID 38608 gotquiz1, 1 char]     +0x38E6C: Count=1   +0x38E70: Data=0x06644AC8
   slot 0: "Natedogg"
@@ -3823,7 +3822,7 @@ These were scoped for v3.22.28 but only Item 3 (URL allowlist) actually shipped 
 
 ### Closing note on the cross-app parity cascade
 
-The v3.22.27 → v3.22.28 → v3.22.29 cycle was driven by **convergent-verifier comparison against MWBToggle** — a sibling app with a different threat model (wider distribution, more attack surface, includes per-hop redirect validation precisely because earlier security iterations surfaced the gap). EQSwitch's actual threat model is personal-use multibox for a single user against GitHub-Releases as the update channel; none of these items shipped because a real bug was reported or a real exploit was observed. They shipped because the verifier loop flagged "MWBToggle has this, EQSwitch doesn't" and Nate's directive was clear-the-backlog. After v3.22.29 the cross-app delta is zero on the MWBToggle parity axis.
+The v3.22.27 → v3.22.28 → v3.22.29 cycle was driven by **convergent-verifier comparison against MWBToggle** — a sibling app with a different threat model (wider distribution, more attack surface, includes per-hop redirect validation precisely because earlier security iterations surfaced the gap). EQSwitch's actual threat model is personal-use multibox for a single user against GitHub-Releases as the update channel; none of these items shipped because a real bug was reported or a real exploit was observed. They shipped because the verifier loop flagged "MWBToggle has this, EQSwitch doesn't" and the plan was to clear the backlog. After v3.22.29 the cross-app delta is zero on the MWBToggle parity axis.
 
 Future "sibling has X, we don't" verifier findings should be weighed against EQSwitch's actual threat model before shipping; treat parity-shaped findings as already-known unless the pattern is genuinely new.
 
@@ -3870,7 +3869,7 @@ Both checks scope to `/itsnateai/eqswitch/` (and `/repos/itsnateai/eqswitch/` fo
 ## v3.22.27 — Backlog drain: _config.Characters lock symmetry, CDN allowlist hardening, ConfigManager hygiene, hung-PID log disambiguation (2026-05-22)
 
 Picks up the v3.22.26 backlog plus one cross-app finding from a sibling
-self-update CDN audit. Per Nate's clear-the-backlog directive 2026-05-22,
+self-update CDN audit. Following a clear-the-backlog decision on 2026-05-22,
 leaned toward DO over DEFER on every borderline call. Every prescription
 was grep-audited against current code per
 `feedback_audit_before_handoff_prescribe` before implementation —
@@ -4050,8 +4049,8 @@ Files: `Config/ConfigManager.cs:20-29, 226, 460`.
 
 The R1 6-agent verifier round (T1/T2/T3 × Sonnet+Opus) found three
 unflagged Account/Character lookup sites in the call graph the
-original CHANGELOG enumeration missed. Per Nate's DO-over-DEFER
-directive, all three were folded back in rather than deferred. Plus
+original CHANGELOG enumeration missed. Following the DO-over-DEFER
+decision, all three were folded back in rather than deferred. Plus
 two originally-deferred sites of the same fix-class — same logic,
 same single-line `FirstOrDefault` wrap done eight times in this
 commit; deferral was no longer load-bearing.
@@ -4685,7 +4684,7 @@ modal dialogs:
   `tooFewChildren=187 noName=18 result=null` on every probe — for 111 consecutive
   ticks per session.
 - The matching SHM field `widgetOkDialogVisible` therefore stayed at `0`
-  indefinitely, even with the dialog physically visible on Nate's screen.
+  indefinitely, even with the dialog physically visible on screen.
 - `AutoLoginManager.cs:1501`'s short-circuit
   `if (widgets.OkDialogVisible && okClass == OkDisplayClass.Fatal) → bail` was
   unreachable.
@@ -4795,7 +4794,7 @@ All addressed before re-deploy:
    makes the gate tolerant of single-tick noise.
 
 4. **Extract 12000 to a named const (Code-Opus).** `OkDialogVisibleBudgetMs = 12_000`
-   sibling of `OverallTimeoutMs`. Drift-trap prevention if Nate ever tunes
+   sibling of `OverallTimeoutMs`. Drift-trap prevention if anyone ever tunes
    the budget.
 
 Also fixed: stale XML-doc comment claiming "Cleared on every successful login
@@ -4811,7 +4810,7 @@ Not addressed in v3.22.24 (post-ship cleanup):
   120s native phase budget; needs an amendment noting fix7's ~22s C#-side
   fast-fail path. Will land in `/save` step 5.5 auto-update.
 
-### v3.22.24 fix6 — C# fast-fail-on-visible-only (Nate, 2026-05-21)
+### v3.22.24 fix6 — C# fast-fail-on-visible-only (2026-05-21)
 
 Fix5's native side delivered reliable `widgetOkDialogVisible=1` on every PID
 but the +0x30C structural anchor for the dialog text is PID-unstable —
@@ -4822,7 +4821,7 @@ them). Without reliable text classification, the existing C#
 `okClass == Fatal` short-circuit at AutoLoginManager.cs:1501 stays
 unreachable and the SM waits the full 120s native phase timeout.
 
-Per Nate's framing: **OkDialogVisible IS the "didn't reach serverselect"
+The key insight: **OkDialogVisible IS the "didn't reach serverselect"
 signal** — the OK error dialog appears precisely when the login server
 rejected credentials, and its presence blocks the connect→serverselect
 transition that defines success. Same gate, just with a more reliable
@@ -5360,7 +5359,7 @@ with Path B2's slot-mode synthesis.
 ## v3.22.21 — PID-recycle dupe-slot fix + swap-flicker batch + lock-to-primary-dims + Fix-Windows DX reinit (2026-05-19)
 
 Hardens the v3.22.20 multi-monitor system against the three convergent verifier
-findings from the 6-agent sweep, plus the two visible symptoms Nate caught in
+findings from the 6-agent sweep, plus the two visible symptoms caught in
 smoke (swap flicker + cross-monitor font smoosh). No autologin or hook-DLL
 churn — pure C# orchestration changes.
 
@@ -5717,12 +5716,12 @@ because EQ-in-world stops calling SetWindowPos once windowed-fullscreen settles.
 
 ## v3.22.19 — Multi-monitor framework + bug fixes (conservative all-slim default) (2026-05-18→19)
 
-First end-to-end pass on multi-monitor mode in the C# port. Per Nate's report
+First end-to-end pass on multi-monitor mode in the C# port. User report
 (2026-05-19): multi-monitor mode has never worked correctly on the C# version.
 This release SHIPS THE FRAMEWORK for per-monitor differentiation but defaults
 to v3.22.18-style all-slim-everywhere behavior so primary frame stays
-consistent with single-screen mode (Nate's hard requirement: "main monitor
-always needs to be our same window frame as we used yesterday for team").
+consistent with single-screen mode (hard requirement: the main monitor
+always keeps the same window frame as single-screen mode).
 The PerMonitorV2 DPI awareness experiment from an earlier v3.22.19 cut was
 reverted after it regressed single-screen team launches into a buggy
 fullscreen mode.
@@ -5747,7 +5746,7 @@ treatment: either both with slim coverage (taskbar hidden) or both with the
 legacy normal-frame + EQ-INI-size shape (taskbar visible but window smaller
 than the monitor).
 
-Nate's intent for the dual-monitor setup: keep the desktop main monitor in
+Intent for the dual-monitor setup: keep the desktop main monitor in
 full slim coverage (immersive game) while the laptop monitor (used during
 play for Discord/notes/etc.) keeps the taskbar visible with a normal frame.
 
@@ -5819,7 +5818,7 @@ wrong-monitor bounds.
 
 ### Verification
 
-This release ships after an autonomous smoke per Nate's directive: build,
+This release ships after an autonomous smoke: build,
 deploy, restart EQSwitch, toggle multi-monitor, screenshot, verify primary
 slim coverage + secondary normal frame, iterate if wrong, run verifier
 agents to confirm clean.
@@ -5860,9 +5859,9 @@ Build expected to remain Debug+Release 0/0.
 
 ## v3.22.17 — Drop "state machine" jargon from user-facing tray balloons (2026-05-18)
 
-User feedback after v3.22.16 smoke confirmation: *"can we get rid of the
-state machine init and complete tooltips, the users wont know what those
-mean."* The two SM-bookkeeping balloons were implementation jargon —
+User feedback after v3.22.16 smoke confirmation: remove the
+state machine init and complete tooltips, because users won't know what
+they mean. The two SM-bookkeeping balloons were implementation jargon —
 users seeing "state machine — waiting for login screen..." or "state
 machine completed" had no context for what a "state machine" was.
 
@@ -6091,7 +6090,7 @@ vs the `Native/` source (different SHA256), and `SHA256SUMS` was missing
 | 4 | `Core/AutoLoginManager.cs:1433-1434` "Recoverable dialog handling deferred to Iter-3" | T2 Opus C3 | Replaced with description of the current per-tick okClass inspection + 180s timeout fallback behavior |
 | 5 | `Core/AutoLoginManager.cs:1532-1533` "Refactor to non-blocking sub-states in Iter-4 cleanup if verifier objects" | T2 Opus C3, T4 Opus CRITICAL #3 | Retired; the StepCharSelect blocking semantics are intentional and stable per v3.22.x smokes |
 | 6 | `Core/AutoLoginManager.cs:1763` "refactor in Iter-4 if needed" (StepEnteringWorld) | T2 Opus M2, T3 Opus LOW | Same treatment as #5 |
-| 7 | `Config/AppConfig.cs:420` "validated wherever Characters lives by Phase 4 UI" | T2 Opus M3, T4 Opus MINOR #5 | "by Phase 4 UI" removed — Phase 4 tab-split is PERMANENTLY REJECTED per Nate's 2026-05-17 directive |
+| 7 | `Config/AppConfig.cs:420` "validated wherever Characters lives by Phase 4 UI" | T2 Opus M3, T4 Opus MINOR #5 | "by Phase 4 UI" removed — Phase 4 tab-split is PERMANENTLY REJECTED (2026-05-17) |
 | 8 | `Native/login_shm.h:114-117` "v3.22.0 will rewrite RunLoginSequence as a tick loop" | T2 Opus C1, T3 Opus LOW | Rewritten in past tense; describes the deployed v3.22.0+ RunLoginStateMachine consumer state |
 | 9 | `<local-releases>/eqswitch/eqswitch-hook.dll` stale vs source (SHA256 mismatch: mirror `5db69b79…` vs source/proggy `ba50e5a5…`) | T4 Opus (deeper than what verifier surfaced — caught during fix-pass cross-check) | Mirror re-synced from `Native/eqswitch-hook.dll` (the ground truth); SHA256 now matches proggy |
 | 10 | `<local-releases>/eqswitch/SHA256SUMS` missing `eqswitch-hook.dll` entry | T2 Opus C4, T3 Opus MEDIUM | Added — manifest now covers all three first-party deployable binaries |
@@ -6115,7 +6114,7 @@ through `AutoLoginManager.cs` are intentionally kept.
 |---|---|---|
 | `AutoLoginManager.cs:993` "Iter-4 (v3.22.0): fire LoginCredentialsSent" | T2 Opus | Provenance, not aspiration — describes that this code shipped during v3.22.0 Iter-4 development. Kept per the refined Rule-11 retention. |
 | `OverallTimeoutMs = 180_000` hardcoded should be config | T3 Sonnet #2 | Promote-to-config was explicitly NO-SHIP in the v3.22.10 closeout; comment now references that decision. |
-| `SkipNativeWarmup` + `UseStateMachine` default interaction warning | T3 Sonnet #1 | Documented pre-existing concern; Nate runs both flags = true via config, so the bad-combo (only-UseStateMachine flipped) doesn't exist in practice. v3.22.10 closeout policy: no enhancement without trigger. |
+| `SkipNativeWarmup` + `UseStateMachine` default interaction warning | T3 Sonnet #1 | Documented pre-existing concern; the tested config sets both flags = true, so the bad-combo (only-UseStateMachine flipped) doesn't exist in practice. v3.22.10 closeout policy: no enhancement without trigger. |
 | `Native/login_shm.h:212` `autoLoginActive` clearing trace | T3 Sonnet #5 | Verified during fix-pass: `RunLoginStateMachine` DOES clear via `SetAutoLoginActive(pid, false)` at `AutoLoginManager.cs:1336` (inside the SM finally block). The cross-verification proved the concern unfounded. |
 | Memory files referencing old 35-50s wall-clock | T4 Sonnet #2, T4 Opus | Historical records of past ship states — intentionally frozen per `feedback_save_useful_memories_without_asking`. |
 | `_comms/plan-eqswitch-*.md` historical plan docs referencing v3.23.0 / Iter-4 | T4 Sonnet #3, T4 Opus | Archival plan docs are intentionally frozen as snapshots of decision-time context. |
@@ -6200,7 +6199,7 @@ match what's actually deployed and operational.
 Zero. No code paths touched. No autologin-path keystroke, timing, SHM
 contract, or state-machine transition logic is edited. Build expected to
 remain 0 errors / 0 warnings. The C# default behavior for a fresh install
-(legacy path) is unchanged from v3.22.12 — Nate's deployed config has
+(legacy path) is unchanged from v3.22.12 — the deployed config has
 `UseStateMachine: true` and that is unchanged.
 
 ### No smoke required
@@ -6214,7 +6213,7 @@ churn from edited comment blobs.
 
 - Any of the four PERMANENTLY REJECTED items (per-client tray "Enter
   World" submenu, Phase 4 tab split, selective hotkey re-register,
-  defensive `eqmain_cxstr.h` AOB rescan). Nate's 2026-05-17 directive
+  defensive `eqmain_cxstr.h` AOB rescan). The 2026-05-17 decision
   stands.
 - Any of the eight accepted-as-known-limit items from the v3.22.10
   closeout (kBadNames over/under-block, P9/P8/uiFallback latch back-out,
@@ -6301,7 +6300,7 @@ C#-only polish. The tray submenu's "Manage Teams..." item now opens Settings
 AND the Configure Teams subwindow in one click, instead of opening Settings
 and leaving the user to find + click the "Configure Teams..." button on the
 Accounts tab. "Manage Accounts..." and "Manage Characters..." continue to
-open Settings to the Accounts tab — per Nate, the Accounts and Characters
+open Settings to the Accounts tab — the Accounts and Characters
 sections are visually close enough that a tab split isn't worth shipping.
 
 ### What changes
@@ -6322,7 +6321,7 @@ sections are visually close enough that a tab split isn't worth shipping.
   `finally`. The wait cursor is the standard Windows "busy" signal and
   renders independently of the form's paint cycle, so it stays visible
   during the single-UI-thread freeze caused by `AutoLoginTeamsDialog`'s
-  ctor. Earlier rounds layered a title-bar label (rejected by Nate) and a
+  ctor. Earlier rounds layered a title-bar label (rejected in review) and a
   default-style `ToolTip` (rendered with bad opacity due to compositor
   races against the freeze) — both dropped. The pattern evolved across
   smoke rounds: round 1 synchronous → ~4s Settings flashes white; round 2
@@ -6350,8 +6349,8 @@ sections are visually close enough that a tab split isn't worth shipping.
 ### What does NOT change
 - The autologin critical path. Zero edits to `AutoLoginManager`, native
   bridge, SHM contract, or any of the timing-critical state machines.
-- Existing `ShowTeamsDialog()` semantics: still non-modal (per Nate's
-  preference at SettingsForm.cs:121-122), still closes-on-OK, still
+- Existing `ShowTeamsDialog()` semantics: still non-modal (see
+  the note at SettingsForm.cs:121-122), still closes-on-OK, still
   rebuilds `_lblTeamSummary` from the staged team slots.
 - Hotkey behavior while Settings is open — all hotkeys remain unregistered
   per `TrayManager.cs:1494`. The "open Settings → fire team4" workflow
@@ -6429,7 +6428,7 @@ reopened Settings. Now it updates within ms of `AutoLoginManager.LoginComplete`.
   populated on BeginLogin, cleared on LoginComplete) or threading the
   Account through the event signature.
 - Re-syncing every staged Account costs O(N×M) field-comparisons where N+M
-  are both very small (Nate's config has <20 accounts total). The lookup
+  are both very small (a typical config has <20 accounts total). The lookup
   machinery is not worth the savings — chose the simpler approach.
 
 ### Smoke gate
@@ -6569,7 +6568,7 @@ reaching in-game.
   `LaunchConfig.UseStateMachine = true`) — **zero** writes to `LastLoginResult`.
 
 v3.22.0 added the SM path as opt-in (default false) and shipped without porting
-the indicator writes. Subsequent v3.22.x ships flipped Nate's config to opt-in.
+the indicator writes. Subsequent v3.22.x ships flipped the deployed config to opt-in.
 The functional path always worked end-to-end (login completes, gameplay works),
 so verifier rounds focused on the smoke critical path didn't surface the
 indicator gap. Took until v3.22.5 smoke for the discrepancy to be visible
@@ -6963,8 +6962,8 @@ and the anchor-scan validation — all five charselect paths now agree on
   anchor-scan succeeds and writes the target name into `shm->names[0]`
   only — `shm->names[1..9]` retain Path B2's `"Slot 2".."Slot 10"`
   placeholders. The v3.22.4 P9 gate passes (entry[0] is real), publish
-  goes through, C# matches by name against `["Nate", "Slot 2", ...]`
-  → finds "Nate" at index 0 → selects slot 1 → enters world correctly.
+  goes through, C# matches by name against `["Mychar", "Slot 2", ...]`
+  → finds "Mychar" at index 0 → selects slot 1 → enters world correctly.
   The wrong-slot placeholders are cosmetically wrong but functionally
   inert. Fix would be: anchor-scan zeros names[1..N-1] before publishing.
   Bundle with the v3.22.0 Iter-5 architectural cleanup.
@@ -6984,7 +6983,7 @@ and the anchor-scan validation — all five charselect paths now agree on
   add. `g_p9GateLogged` adds 1 byte (volatile bool) to BSS.
 - Empirical smoke: deferred to next-launch cycle. Re-run team4
   hotkey on fresh `eqgame.exe` pair. Expected: `gotquiz` account
-  publishes `char-list ready: 10 characters — Nate, <slot2>, ...,
+  publishes `char-list ready: 10 characters — Mychar, <slot2>, ...,
   <slot10>` with real names, advances through char-select to
   `EnteringWorld → Complete`. No `"MQ2 heap in slot-mode"` line for
   either client.
@@ -7325,7 +7324,7 @@ Live smoke 2026-05-17 — dual-box Dalaya, two runs both end-to-end:
 ```
 Backup (10-char account, configured slot 2):
   char-list ready: 10 characters — Acpots, Backup, Healpots, Jonopua,
-    Nate, Potiongirl, Potionguy, Staxue, Thazguard, Zfree (PID 35512)
+    Mychar, Potiongirl, Potionguy, Staxue, Thazguard, Zfree (PID 35512)
   selector → explicit slot 2 (PID 35512)         [Path A success]
   CharSelect → EnteringWorld (t=51s)
   EnteringWorld → Complete (t=63s)
@@ -7345,7 +7344,7 @@ the heap-allocated CharSelectInfo array contains a placeholder rather
 than the real name; v3.22.0 Iter-3 single-char structural fallback
 covers this case and remains load-bearing).
 
-**Run 2 (00:38:01) — Team4 (Natedogg gotquiz1 + Nate gotquiz, both
+**Run 2 (00:38:01) — Team4 (Natedogg gotquiz1 + Mychar gotquiz, both
 configured slot 0 to force name-match path):**
 
 ```
@@ -7356,17 +7355,17 @@ Natedogg (1-char account):
   [Enter World stage: lost EQ window during PulseKey3D fallback —
    separate EQ-client-crash issue, NOT a bridge regression]
 
-Nate (10-char gotquiz):
+Mychar (10-char gotquiz):
   char-list ready: 10 characters — Acpots, Backup, Healpots, Jonopua,
-    Nate, Potiongirl, Potionguy, Staxue, Thazguard, Zfree (PID 22572)
-  selector → name match 'Nate' at slot 5 (PID 22572)     [Path A success]
+    Mychar, Potiongirl, Potionguy, Staxue, Thazguard, Zfree (PID 22572)
+  selector → name match 'Mychar' at slot 5 (PID 22572)     [Path A success]
   CharSelect → EnteringWorld (t=53s)
   EnteringWorld → Complete (t=67s)
 ```
 
 Run 2 confirms Path A trust-the-offset extracts REAL names for both
 multi-char AND single-char accounts when timing allows — and that the
-C# `CharacterSelector.Decide` name-match path resolves "Nate" against
+C# `CharacterSelector.Decide` name-match path resolves "Mychar" against
 the 5th slot correctly. The Natedogg `lost EQ window` in Run 2 happened
 at the PulseKey3D Enter-World stage (post-charselect), not at the
 bridge; tracked separately for v3.22.x.
@@ -7797,7 +7796,7 @@ correction section.
 
 ## v3.20.11 — Keystroke-leak hardening: skip retry retype + per-keystroke in-game gate (2026-05-15)
 
-Closes the keystroke-leak vector Nate observed in the post-v3.20.10 smoke: passwords containing 'd' fired DUCK and 'x' fired bound EQ actions in-game when chars entered world mid-retry. Both fixes are direct ports from MQ2's authoritative pattern (see `<local>/_comms/mq2-vs-eqswitch-fragility-audit-2026-05-15.md`).
+Closes the keystroke-leak vector observed in the post-v3.20.10 smoke: passwords containing 'd' fired DUCK and 'x' fired bound EQ actions in-game when chars entered world mid-retry. Both fixes are direct ports from MQ2's authoritative pattern (see `<local>/_comms/mq2-vs-eqswitch-fragility-audit-2026-05-15.md`).
 
 ### Background — the leak window
 
@@ -7871,7 +7870,7 @@ Closes two advance-detection gaps in the retry path that v3.20.9's primary-path 
 
 v3.20.9 added the canonical `mq2Available + ReadCharCount > 0` SHM short-circuit to the **primary** `WaitForScreenTransition` call at `AutoLoginManager.cs:1015`. That fix worked end-to-end in the v3.20.9 smoke (gotquiz1 → Natedogg, gotquiz → Backup; char-select 48s → 6s). But it left the **retry** path unprotected: if for any reason the retry kicks in, the retry's own WaitForScreenTransition call (line ~1372) still polls the Dalaya-unreliable `gameState` / rect signals and could time out at 60s. The 30s recovery sleep inside the retry path was also opaque to in-world advance — it would burn the full duration even when chars had already entered the world during step 1's modal-dismiss Enter.
 
-Nate flagged this 2026-05-15: "does the retry gate stop trying if successful advance is verified?" — the answer was "yes, but only at one specific check; the other two paths still waste time."
+Question raised 2026-05-15: does the retry gate stop once a successful advance is verified? Yes, but only at one specific check; the other two paths still waste time.
 
 ### Fix 1: Retry's WaitForScreenTransition SHM short-circuit
 
@@ -7896,7 +7895,7 @@ The post-sleep `IsInGame` check is kept as a belt-and-braces fallback because it
 
 ### Why this matters
 
-The retry path's role in the keystroke-leak bug Nate observed 2026-05-15 was a chain:
+The retry path's role in the keystroke-leak bug observed 2026-05-15 was a chain:
 
 1. WaitForScreenTransition (primary) times out at 90s on Dalaya — **fixed in v3.20.9**
 2. Retry path's modal-dismiss Enter fires → lands Enter World on default char → chars enter world
@@ -7908,7 +7907,7 @@ v3.20.9's IsInGame gate at step 4 stopped the actual keystroke leak. v3.20.10 cl
 
 **Files changed:** `Core/AutoLoginManager.cs` (RecoveryWaitOutcome enum, CancellableSleepUntilProcessDies signature, retry-loop caller switch, retry WST SHM short-circuit), `EQSwitch.csproj` (v3.20.10), `CHANGELOG.md`.
 
-**Verification gate:** code review before deploy (Nate's standing request 2026-05-15 "verify the code is correct"). Smoke gate inherited from v3.20.9 — already passed dual-box-to-in-world with correct chars, so v3.20.10 ships on top of a green baseline.
+**Verification gate:** code review before deploy. Smoke gate inherited from v3.20.9 — already passed dual-box-to-in-world with correct chars, so v3.20.10 ships on top of a green baseline.
 
 ## v3.20.9 — WaitForScreenTransition SHM short-circuit + in-game retry abort (2026-05-15, post-v3.20.8 smoke)
 
@@ -7930,7 +7929,7 @@ The v3.20.8 row-anchor fix in `HandleSelectionRequest` was correct but never got
 20:34:43  CombinedTypeString PID=19348 input.Length=7      ← 'd' in pw → DUCK
 ```
 
-Nate observed: "both are ingame and i see it retrying server still", "it also seemed to DUCK maybe 'd' on both my characters", "buttons are def firing after in world so our inworld flag isnt solid".
+Observed: the server retry kept running with both clients already in-game, both characters seemed to DUCK (the 'd' key), and buttons were firing after entering the world, so the in-world flag wasn't reliable.
 
 ### Bug 1: WaitForScreenTransition Dalaya-blindness (root cause)
 
@@ -8022,7 +8021,7 @@ Two changes built on v3.20.6's structural breakthrough:
 
 ### 1. QUICK CONNECT button preferred over LOGIN
 
-Per Nate's operator insight 2026-05-15: Dalaya's `QUICK CONNECT` button (tooltip "Quick connect to last server") submits auth AND server-join atomically, bypassing the slow LoginServerAPI populate window AND the ServerSelectWnd Enter dance. Live at `ConnectWnd+0x34`.
+Found 2026-05-15: Dalaya's `QUICK CONNECT` button (tooltip "Quick connect to last server") submits auth AND server-join atomically, bypassing the slow LoginServerAPI populate window AND the ServerSelectWnd Enter dance. Live at `ConnectWnd+0x34`.
 
 `FindConnectButtonStructural()` now picks `byQuickConnect` first (CStrRep label match on "QUICK CONNECT"), falling back to "LOGIN" → default slot → first valid button. The whole "wait for LoginServerAPI ready then JoinServerDirect" detour is moot when QUICK CONNECT is used.
 
@@ -8168,7 +8167,7 @@ The `+0x1A8` validity check (refCount in [1, 0x10000), length ≤ alloc, length 
 > **R2 addendum (verifier-driven, Sonnet+Opus T2/T3 convergent):** The initial v3.20.0 had a CRITICAL same-Tick race — the poll-and-publish block runs AFTER the LOGIN_CMD_LOGIN reset block in the same Tick. If `pinstLoginServerAPI` was still populated from a prior session (C#-keeps-mapping-open path / session ended at char-select), the stability counter climbed 0→3 within ~48ms and republished `ready=1` BEFORE BURST 1 had typed credentials. R2 adds a `g_sawNonReadyAfterLogin` gate: publish requires BOTH 3-tick stability AND at least one observed not-ready tick since the last LOGIN_CMD_LOGIN reset. At EQ's login screen `pinstLoginServerAPI` IS NULL per probe history, so the gate naturally clears on the happy path. Same R2 also: (a) distinguishes failure modes in DI8 logs (NULL pAPI vs vtable mismatch with observed RVA — closes Sonnet T2-C2's diagnostic gap for Dalaya patches), and (b) fixes BURST 2 primary path's live `_config.Launch.*` reads (snapshots `burst2ActivationSettleMs` + `burst2PostKeystrokeMs` matching the retry path's v3.17.0 R3 sweep).
 
 
-The 2026-05-15 PM smoke (PIDs 20836 + 36156, post-v3.19.0 Fix 1) failed: user observed **"neither character entered any password at all"** in the visible password field, and `JoinServerDirect` returned `fnResult=0x00000003` ("no auth session") on both clients. Root-cause via DLL log:
+The 2026-05-15 PM smoke (PIDs 20836 + 36156, post-v3.19.0 Fix 1) failed: neither client had any password typed in the visible password field, and `JoinServerDirect` returned `fnResult=0x00000003` ("no auth session") on both clients. Root-cause via DLL log:
 
 1. `FindChildByName('connect','LOGIN_PasswordEdit')` returns NULL on current Dalaya — the structural password lookup falls back to a hardcoded `XMLIndex=0x00220001` → manager-walk match. Combo G writes 7 bytes to that widget's `+0x1A8` and the read-back confirms, **but the widget is NOT the visible password edit**. The `WriteEditTextDirect` read-back is verification-too-close-to-the-action: it reads from the same `+0x1A8` we just wrote to, so it gleefully confirms even when the target widget is wrong.
 2. With v3.19.0's Fix 1 active, BURST 1 SKIPPED its keystroke typing on the `comboGWriteOk=1` signal — leaving the visible password field empty.
@@ -8326,7 +8325,7 @@ The R2 sweep also surfaced ≥4 architectural / philosophical concerns that don'
 
 ## v3.17.0 — Connection-retry resilience: fast-fail probe + bounded retry loop + state-aware modal dismiss (2026-05-14)
 
-Five connected fixes to the autologin retry subsystem. Addresses the user-stated symptom *"i have not seen it retry typing a password if the first try only typed 4 chars or was bad due to user input accident"* plus a real safety hazard caught from log evidence (2026-05-10 incident at 08:40-08:41: both `gotquiz` + `gotquiz1` EQ processes died during/after retry — root-caused to blind modal-dismiss Enter firing into the wrong EQ screen).
+Five connected fixes to the autologin retry subsystem. Addresses a reported symptom (no password retry was ever seen after a first try that typed only 4 chars or was spoiled by accidental input) plus a real safety hazard caught from log evidence (2026-05-10 incident at 08:40-08:41: both `gotquiz` + `gotquiz1` EQ processes died during/after retry — root-caused to blind modal-dismiss Enter firing into the wrong EQ screen).
 
 **Behavior changes:**
 
@@ -8370,13 +8369,13 @@ Five connected fixes to the autologin retry subsystem. Addresses the user-stated
 - **No `CancellationToken` for UI-side abort during 30s recovery wait.** Plumbing a cancel-token from TrayManager → `AutoLoginManager.RunLoginSequence` → `CancellableSleepUntilProcessDies` is architectural work; the existing user-facing "Cancel Login" UX doesn't exist anyway. Filed for v3.17.1.
 - **`Account` is passed by reference into retry — mid-retry Settings edit of `account.Username` would race.** Password is value-captured (`capturedPassword` at line 447). Username + UseLoginFlag are not. Probability is low (user changing account during a 90s-then-retry window) but real. Filed for v3.17.1.
 - **5000ms quickFail-shortened transition timeout edge case.** A genuinely-succeeding 4501-4999ms login is misclassified as timeout → unnecessary retry. Probability low (Dalaya login typically <3s or >>5s). Acceptable for v3.17.0; consider expanding window to 6000-7000ms in v3.17.1 if smoke shows false-retries.
-- **Hardcoded 5000ms / 60000ms / 300ms retry-internal timing values.** Per existing codebase convention (v3.15.2-era), tunables get config knobs only when Nate empirically tunes them. Filed as future-work.
+- **Hardcoded 5000ms / 60000ms / 300ms retry-internal timing values.** Per existing codebase convention (v3.15.2-era), tunables get config knobs only when they have been tuned in practice. Filed as future-work.
 - **EULA-screen Enter→DECLINE hazard not fully eliminated.** EULA likely also has `gameState=0`, so the `currentState <= 1` gate doesn't distinguish login from EULA. The right fix is a native-side window-name probe (e.g., extending `kPromptWindows` lookup result through SHM to C#) — same SHM v3 bump that enables the OK_Display error-text probe. v3.17.0 reduces but does not eliminate this risk. Filed as v3.18.0 prerequisite.
 
 **R3 verifier-pair sweep findings + R3 fixes (in-session, 2026-05-14):** A second 6-agent verifier sweep (3 topics × Sonnet+Opus) ran post-R2. Substantive findings addressed in R3:
 
 - **`RunCredentialEntry` snapshot propagation (T2-Sonnet + T2-Opus convergent).** R2 snapshotted retry tunables at `RunLoginSequence` header, but `RunCredentialEntry` (called from BOTH primary and retry paths) still live-read `_config.Launch.Burst1ActivationSettleMs` / `Burst1PostSubmitMs` / `SkipNativeWarmup` — a Settings reload during a 30s recovery sleep would race them. R3 adds a per-call snapshot at the top of `RunCredentialEntry` so every invocation gets a consistent view.
-- **UseLoginFlag=false dual-field clear (T2-Opus critical).** R2's 16x Backspace pre-typing field-clear assumed UseLoginFlag=true (Nate's setup — username auto-populated by LaunchManager via `eqlsPlayerData.ini`, only password field needs clearing). For UseLoginFlag=false users, BURST 1 types both username AND password, so both fields can have stale chars on retry. R3 adds a Tab + 16-more-Backspaces step gated on `!account.UseLoginFlag` so both fields get cleared in that case. UseLoginFlag=true path unchanged (still 16 Backspaces of password field only). Log line reports total Backspace count for visibility (16 or 32).
+- **UseLoginFlag=false dual-field clear (T2-Opus critical).** R2's 16x Backspace pre-typing field-clear assumed UseLoginFlag=true (the tested setup — username auto-populated by LaunchManager via `eqlsPlayerData.ini`, only password field needs clearing). For UseLoginFlag=false users, BURST 1 types both username AND password, so both fields can have stale chars on retry. R3 adds a Tab + 16-more-Backspaces step gated on `!account.UseLoginFlag` so both fields get cleared in that case. UseLoginFlag=true path unchanged (still 16 Backspaces of password field only). Log line reports total Backspace count for visibility (16 or 32).
 - **`Win32Exception` logging consistency (T3-Sonnet observability).** R2 added `catch (Win32Exception)` to both `CancellableSleepUntilProcessDies` and `PollForLoginAdvance` but the catches were silent — inconsistent with the explicit `FileLogger.Warn` for process-exit cases. R3 adds Warn log lines with `ex.Message` so PID-recycling-to-protected-process scenarios surface in eqswitch.log. Also added log lines to the `ArgumentException` / `InvalidOperationException` catches for full coverage.
 - **Doc-math comment correction (T2-Opus + T2-Sonnet).** R2 comment said "16 is generously above any plausible password length up to `LOGIN_PASS_LEN/2` with margin" — `LOGIN_PASS_LEN=128` per `Native/login_shm.h:45`, so LOGIN_PASS_LEN/2 is 64, NOT 16. Math was wrong. R3 rewords: "16 Backspaces clears up to 16 chars from cursor-back. Passwords up to 16 chars are fully covered. Passwords above 16 chars where Combo G structural write succeeded would still concatenate on retry (filed as v3.17.1)."
 - **CHANGELOG v3.16.0 historical line path drift (T1-Sonnet + T3-Opus).** R2 only updated the v3.17.0 prose; v3.16.0 historical section line 54 still referenced `MQ2AutoLogin/StateMachine.cpp:265`. R3 corrected to `src/plugins/autologin/StateMachine.cpp:265`. Zero runtime impact (historical text), but eliminates grep-confusion for future maintainers.
@@ -8506,7 +8505,7 @@ Four pre-existing items the R2 verifier swarm flagged that this round closes:
 
 ### Native investigation (deferred to future session)
 
-The remaining ~2s charselect dwell on Nate's setup is the bridge anchor scan in `eqswitch-di8.cpp` running at a 500ms throttle (`if (!bypassThrottle && now - lastPoll < 500) return;` at line 281). At charselect, both selection-ack and enter-world request handlers are gated by this throttle, paying ~250ms average latency per request.
+The remaining ~2s charselect dwell on the test setup is the bridge anchor scan in `eqswitch-di8.cpp` running at a 500ms throttle (`if (!bypassThrottle && now - lastPoll < 500) return;` at line 281). At charselect, both selection-ack and enter-world request handlers are gated by this throttle, paying ~250ms average latency per request.
 
 A surgical fix exists — bypass throttle when `requestSeq != ackSeq` or `enterWorldReq != enterWorldAck` — but several throttle-period-counted state variables (`g_consecutiveNullPolls` at mq2_bridge.cpp:3554 hardcodes `*500` for its 15s timeout) would need refactoring to wall-clock time. Estimated savings ~1.5s on the selection-ack path. Not in v3.15.10 — needs careful native build + dual-box regression testing.
 
@@ -8514,7 +8513,7 @@ The SHM enter-world `result=-1` retry loop is a separate concern: the CLW_EnterW
 
 ## v3.15.9 — Charselect dwell, round 2: ack granularity + enter-world retry (2026-05-09)
 
-v3.15.8's `BridgeInitWaitMs` cut was a wash on the live dual-box test — Nate's setup has the bridge anchor scan needing ~2s after charselect-ready, so the 4×500ms wait-loop iterations consume the same budget as the upfront Sleep did. v3.15.9 attacks the next two cost centers in the charselect → in-game span:
+v3.15.8's `BridgeInitWaitMs` cut was a wash on the live dual-box test — the test setup has the bridge anchor scan needing ~2s after charselect-ready, so the 4×500ms wait-loop iterations consume the same budget as the upfront Sleep did. v3.15.9 attacks the next two cost centers in the charselect → in-game span:
 
 ### Selection-ack poll granularity (200ms → 50ms)
 
@@ -8532,7 +8531,7 @@ The SHM `RequestEnterWorld` path retries when `result == -1` ("button doesn't ex
 
 Inner ack-wait inside each enter-world attempt also tightened: 25×200ms → 100×50ms (cap unchanged at 5s).
 
-### Predicted savings on Nate's failure-path run
+### Predicted savings on the failure-path run
 
 - Selection-ack granularity: ~150ms
 - Post-ack settle: 100ms
@@ -8755,8 +8754,8 @@ This is a quality release on the v3.15.1 baseline — defaults preserve v3.15.1'
 - **`AutoLoginManager.RunCredentialEntry`** now takes a `targetCharacterName` parameter (default `""`); the caller in `BeginLogin` passes `character?.Name ?? ""`. `LoginShmWriter.SendLoginCommand` writes that into `LoginShm.character`, which the native bridge reads for the anchor-scan target. Empty string preserves the legacy "stop at char-select" path.
 
 ### Live verification (2026-05-05)
-- **gotquiz/acpots (10-char account):** `heap scan FOUND char array at 0x112D5FD8 (10/10 names valid, race-filtered)` — real names {Acpots, Backup, Healpots, Jonopua, Nate, Potiongirl, Potionguy, Staxue, Thazguard, Zfree} → `selector → name match 'acpots' at slot 1` → `gotquiz logged in!`
-- **nate/Natedogg (1-char account):** `anchor scan FOUND 'Natedogg' at 0x01DF10D8 (race=4, 0ms)` → host log `1 characters found: Natedogg` (real name, no `Slot 1` placeholder) → `name match 'Natedogg' at slot 1` → in-world.
+- **gotquiz/acpots (10-char account):** `heap scan FOUND char array at 0x112D5FD8 (10/10 names valid, race-filtered)` — real names {Acpots, Backup, Healpots, Jonopua, Mychar, Potiongirl, Potionguy, Staxue, Thazguard, Zfree} → `selector → name match 'acpots' at slot 1` → `gotquiz logged in!`
+- **gotquiz1/Natedogg (1-char account):** `anchor scan FOUND 'Natedogg' at 0x01DF10D8 (race=4, 0ms)` → host log `1 characters found: Natedogg` (real name, no `Slot 1` placeholder) → `name match 'Natedogg' at slot 1` → in-world.
 
 ## v3.14.12 — Autologin password reliability: primer keystroke + decrypt diagnostics (2026-05-04)
 
@@ -8909,7 +8908,7 @@ This is a quality release on the v3.15.1 baseline — defaults preserve v3.15.1'
 
 ### Engineering notes
 - Two-round agent verifier sweeps over the major refactor and the language pass — caught two pill-tooltip drift issues (Character / Account) that survived the first pass, plus the `UpdateDialog.ShowError` button position that the dialog-shrink `replace_all` missed.
-- Memory note saved on `CharacterSelector.Decide` precedence: `Slot ≥ 1` overrides Name lookup entirely (`Case 3`); `Slot = 0` is the only state that uses name-based heap lookup. Empirical inspection confirmed Nate's config has been running on slot-based selection (all three Characters had non-zero slots), so name-based has never been tested in his prod environment. Decision: leave Slot field as-is for now; revisit as a focused change with a dual-box smoke test.
+- Memory note saved on `CharacterSelector.Decide` precedence: `Slot ≥ 1` overrides Name lookup entirely (`Case 3`); `Slot = 0` is the only state that uses name-based heap lookup. Empirical inspection confirmed the deployed config has been running on slot-based selection (all three Characters had non-zero slots), so name-based has never been tested in production. Decision: leave Slot field as-is for now; revisit as a focused change with a dual-box smoke test.
 
 ## v3.12.1 — iter-12 MQ2-style structural lookup foundation (dormant) (2026-04-26)
 

@@ -595,7 +595,7 @@ public class EQClientSettingsForm : EqSwitchForm
                     // see WindowManager.ComputeOuterRectFromBleeds). Width fills the
                     // monitor (flush sides via the GeoWndProc subclass). Was monH
                     // (v3.22.81 native) which forced the bottom captionVisible px
-                    // off-screen — the regression Nate caught 2026-05-30.
+                    // off-screen — the regression caught 2026-05-30.
                     gameW = monW;
                     gameH = monH - captionVisible;
                 }

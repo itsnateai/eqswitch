@@ -770,10 +770,10 @@ static class Program
         // PerMonitorV2 experiment introduced regressions in single-screen
         // mode (windows bugged into Fullscreen mode on team launch) and
         // didn't fix the multi-monitor cross-DPI positioning anyway.
-        // Per Nate's directive: "if trying to match other monitor DPI is
-        // bugging us then just goal on making the multimonitor constant
-        // and working flawless and dont worry about extending the 2nd
-        // monitor to cover it". The per-monitor slim flag still ships as
+        // Design decision: a consistent, reliable multi-monitor mode matters
+        // more than matching the other monitor's DPI or stretching to
+        // cover the 2nd monitor.
+        // The per-monitor slim flag still ships as
         // an architectural framework for future revisits, but the runtime
         // behavior is now back to v3.22.18 baseline.
         Application.SetHighDpiMode(HighDpiMode.SystemAware);

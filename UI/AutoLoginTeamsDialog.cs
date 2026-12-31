@@ -14,7 +14,7 @@ namespace EQSwitch.UI;
 /// Dropdown rows are owner-painted the same way (Character blue, Account orange) — see DrawComboItem.
 ///
 /// Teams 7-12 are tray-right-click-submenu only (no global hotkey binding, no trayclick
-/// action dropdown entry) — by design per Nate 2026-05-27. The hotkey/trayclick firewall
+/// action dropdown entry) — by design (2026-05-27). The hotkey/trayclick firewall
 /// keeps the General-tab dropdown bounded and the TeamHotkeysDialog rows fixed at 4.
 ///
 /// Internal storage uses 4 parallel arrays of length 12 (combos A/B + pills A/B) keyed
@@ -308,7 +308,7 @@ internal sealed class AutoLoginTeamsDialog : EqSwitchForm
         // name are DISTINCT intents — list both, exactly like QuickLoginSlotsDialog. Typed values
         // (char:Name / acct:Name) keep them apart on save + dispatch, so e.g. character "Eisley" and
         // account "eisley" no longer collapse into one entry. Display the Username (the login identity
-        // Nate recognizes); persist the typed Account.Name value so SelectByValue / ResolveAccountForSlot
+        // users recognize); persist the typed Account.Name value so SelectByValue / ResolveAccountForSlot
         // and the FireTeam resolver route deterministically.
         foreach (var a in _accounts)
             items.Add(new SlotOption(QuickLoginSlot.ForAccount(a.Name), $"[A]  {a.Username}", SlotKind.Account));

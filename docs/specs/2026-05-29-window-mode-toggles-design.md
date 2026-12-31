@@ -1,6 +1,6 @@
 # Window Mode Toggles — Fullscreen vs Windowed (slim titlebar)
 
-> **Status:** Approved design (Nate, 2026-05-29). Implementation split into Phase 1 (pin Fullscreen) + Phase 2 (build Windowed).
+> **Status:** Approved design (2026-05-29). Implementation split into Phase 1 (pin Fullscreen) + Phase 2 (build Windowed).
 > **Baseline version:** v3.22.79. Phase 1 target: v3.22.80. Phase 2 target: v3.22.81.
 > **Authoritative version source:** `EQSwitch.csproj` `<Version>` — do not hardcode elsewhere.
 
@@ -76,7 +76,7 @@ Both modes always set `WindowedMode=TRUE` and `Maximized=0` under the hood.
 | **Fullscreen mode** | strip `WS_THICKFRAME｜WS_CAPTION｜WS_SYSMENU`, set `WS_POPUP` | `WindowedWidth/Height = monW/monH` (native) | borderless, flush all sides, no titlebar | **exists — frozen** (`WindowManager.cs:548-578`) |
 | **Windowed mode** | strip `WS_THICKFRAME`, **keep** `WS_CAPTION` | `WindowedWidth/Height = monW/monH` (native, overflow method) | slim titlebar peeking at top (draggable), flush sides, bottom off-screen | **re-introduce** |
 
-## 5. Config & control decisions (locked with Nate 2026-05-29)
+## 5. Config & control decisions (locked 2026-05-29)
 
 - **Control type:** two checkboxes — `Windowed Mode` and `Fullscreen mode` —
   mutually exclusive (checking one unchecks the other; exactly one is always on).

@@ -24,7 +24,7 @@ namespace EQSwitch.Core;
 ///      monH − captionVisible) — the v3.22.82 flush-bottom contract. v3.22.81
 ///      briefly rendered at native monH with the bottom overflowing off-screen;
 ///      that pushed captionVisible px of bottom UI off the monitor (the
-///      regression Nate caught 2026-05-30), so v3.22.82 reverted to flush-bottom.
+///      regression caught 2026-05-30), so v3.22.82 reverted to flush-bottom.
 ///   4. client.Top   == monitor.Top + captionVisible (caption peeks at top)
 /// Plus titlebarOffset clamping to [0, topBleed].
 ///
@@ -279,8 +279,8 @@ public static class OuterRectMathTests
         // v3.22.46 — ClampBleedsForAdjacency: bleed extension goes to 0 on
         // edges where another monitor abuts. Pre-v3.22.46 the outer rect
         // extended past every edge by `bleed`, which on a multi-monitor
-        // setup landed visibly on the adjacent monitor (Nate's 2026-05-25
-        // "bleeds onto right monitor" report). The new helper clips the
+        // setup landed visibly on the adjacent monitor (user report
+        // 2026-05-25). The new helper clips the
         // extension to 0 on adjacent edges, returning the effective bleed
         // values that ComputeOuterRectFromBleeds gets.
 
@@ -294,8 +294,8 @@ public static class OuterRectMathTests
             failures += Assert("adj single-monitor effBottom passthrough", effB, 8);
         }
 
-        // Case B — secondary monitor to the RIGHT of primary (Nate's setup
-        // per the 2026-05-25 report). Right bleed clipped, left/bottom
+        // Case B — secondary monitor to the RIGHT of primary (the setup
+        // in the 2026-05-25 report). Right bleed clipped, left/bottom
         // untouched.
         {
             var primary = new WinRect { Left = 0, Top = 0, Right = 1920, Bottom = 1080 };
@@ -373,7 +373,7 @@ public static class OuterRectMathTests
         }
 
         // Case H — composition: the v3.22.46 outer-rect pipeline. Given a
-        // primary monitor with a right neighbor (Nate's setup), confirm the
+        // primary monitor with a right neighbor (same setup), confirm the
         // full ComputeOuterRectFromBleeds(...) call using the clipped
         // bleeds produces the expected outer rect (-8, -18, 1928, 1106) on
         // a 1920×1080 monitor with default 13 px titlebarOffset. Pre-fix

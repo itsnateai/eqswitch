@@ -482,7 +482,7 @@ public class AppConfig
         }
 
         // v3.23.1: normalize the four typed Quick Login slot values (QuickLogin1-4). Trim the
-        // whole value AND the bare name inside a char:/acct: prefix (a hand-edited "char:  Nate"
+        // whole value AND the bare name inside a char:/acct: prefix (a hand-edited "char:  Mychar"
         // would otherwise resolve to a name with leading spaces and silently miss), and drop a
         // prefix with an empty name back to unassigned so dispatch never looks up "". Same
         // mutated-on-change contract as DefaultLaunchOneAccount above. (v3.23.2: name-trim.)
@@ -800,10 +800,9 @@ public class WindowLayout
     /// v3.22.80: the user-facing window-mode selector that drives the Window
     /// Style card.
     /// <para>
-    /// v3.22.91 — default flipped Fullscreen → Windowed per Nate 2026-05-31:
-    /// "Windowed mode needs to be default." Windowed (WS_CAPTION slim, draggable
-    /// WinEQ2 look) is the preferred multibox shape and what Nate's own config has
-    /// run since v3.22.80. Existing configs keep their saved value via STJ
+    /// v3.22.91 — default flipped Fullscreen → Windowed (2026-05-31).
+    /// Windowed (WS_CAPTION slim, draggable WinEQ2 look) is the preferred
+    /// multibox shape, in daily use since v3.22.80. Existing configs keep their saved value via STJ
     /// deserialization; only fresh installs / configs missing the key adopt
     /// Windowed. The Video-tab Reset button no longer touches WindowMode at all
     /// (v3.22.91), so Reset can't yank a Windowed user back to Fullscreen.
@@ -817,11 +816,11 @@ public class WindowLayout
     /// this flag instead of <see cref="SlimTitlebar"/>. Single-screen mode is
     /// unaffected — only the primary flag applies there.
     ///
-    /// **DEFAULT CHANGED 2026-05-19** to <c>true</c> per Nate's directive:
-    /// "main monitor always needs to be our same window frame as we used
-    /// yesterday for team" + "if trying to match other monitor DPI is bugging
-    /// us then just goal on making the multimonitor constant and working
-    /// flawless and dont worry about extending the 2nd monitor to cover it".
+    /// **DEFAULT CHANGED 2026-05-19** to <c>true</c>. Requirement:
+    /// the main monitor must keep the same window frame as single-screen
+    /// mode, and a consistent, reliable multi-monitor mode matters more than
+    /// matching the other monitor's DPI or stretching to cover the 2nd
+    /// monitor.
     /// With default <c>true</c>, BOTH monitors use the same slim treatment so
     /// the primary's frame is identical to single-screen mode AND identical
     /// to the secondary's frame — visually consistent. This matches v3.22.18
@@ -894,7 +893,7 @@ public class WindowLayout
     /// Offsets dialog) hardcodes this default — keep them in sync.
     /// </para>
     /// </summary>
-    public int TitlebarOffset { get; set; } = 13;  // v3.22.86 — was 18; 13 peeks ~half the maximize button (the WinEQ2 look Nate prefers), client stays flush via the v3.22.84 read-back correction
+    public int TitlebarOffset { get; set; } = 13;  // v3.22.86 — was 18; 13 peeks ~half the maximize button (the preferred WinEQ2 look), client stays flush via the v3.22.84 read-back correction
 
     /// <summary>
     /// v3.22.53 — when true, request the dark-mode immersive titlebar from DWM
@@ -905,9 +904,9 @@ public class WindowLayout
     /// less obtrusively over the dark fantasy chrome of EQ than the default
     /// white Windows caption.
     /// <para>
-    /// v3.22.56 — default flipped from <c>false</c> to <c>true</c>. Nate's
-    /// 2026-05-26 visual review after the v3.22.54 promotion to the Video
-    /// tab: "make dark titlebar enabled by default, it looks good."
+    /// v3.22.56 — default flipped from <c>false</c> to <c>true</c> after
+    /// a visual review on 2026-05-26, following the v3.22.54 promotion to
+    /// the Video tab.
     /// Upgrade behavior: users whose config JSON has an explicit
     /// <c>darkTitlebar</c> key (anyone who opened Settings → Apply on
     /// v3.22.53 or later) keep their saved value via STJ deserialization.

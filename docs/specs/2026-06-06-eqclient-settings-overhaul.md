@@ -1,14 +1,14 @@
 # EQ Client Settings — Overhaul Design & Implementation Plan
 
 **Date:** 2026-06-06
-**Status:** Model approved by Nate; reality mapped against live `eqclient.ini`; ready for phased build.
+**Status:** Model approved; reality mapped against live `eqclient.ini`; ready for phased build.
 **Scope:** The 6-window EQ Client Settings subsystem:
 `EQClientSettingsForm` (main) + 5 sub-forms: `EQModelsForm`, `EQChatSpamForm`, `EQParticlesForm`, `EQVideoModeForm`, `EQKeymapsForm`.
 **Why this doc exists:** point (H) — survive interruption. This is the resumable source of truth. If the build stops, restart from §6 using the phase checkboxes.
 
 ---
 
-## 0. Charter (Nate's requirements A–K, verbatim intent)
+## 0. Charter (requirements A–K)
 
 - **A.** Define + verify ship defaults (enabled/disabled) and how passive initial settings loading works.
 - **B.** Write to the correct value location; no duplicate entries.
@@ -44,13 +44,13 @@ EQSwitch and `eqgame.exe` BOTH write `eqclient.ini`. The contract that lets them
 
 ### Hard-push semantics (approved: "override once, then hands-off")
 
-On first run, a Bucket-3 key is written to the master-baseline value **even if the user's INI already has a different value** — but exactly once, tracked by a per-install flag. After that it is Bucket-2 (eqgame/user can change it and it sticks). A one-time popup telling the user what changed is **deferred to the end** (Nate: "leave that for the end").
+On first run, a Bucket-3 key is written to the master-baseline value **even if the user's INI already has a different value** — but exactly once, tracked by a per-install flag. After that it is Bucket-2 (eqgame/user can change it and it sticks). A one-time popup telling the user what changed is **deferred to the end**.
 
 ---
 
 ## 2. Ground-Truth Reality Map (verified 2026-06-06)
 
-**Baseline artifact:** `C:\Users\nate\proggy\Everquest\Eqfresh\eqclient_master.ini` — byte-exact `cp` copy of the live INI (ANSI preserved; the Write tool would corrupt it to UTF-8). This is the "what we ship with" baseline = eqgame defaults + accumulated settings; to be curated into a clean ship-baseline during Phase 8 (strip personal state: `ScreenshotNumber`, camera, `LastCharSel`, `[News]`, personal keymaps; keep structural defaults + hard-defaults).
+**Baseline artifact:** `<EQ folder>\eqclient_master.ini` — byte-exact `cp` copy of the live INI (ANSI preserved; the Write tool would corrupt it to UTF-8). This is the "what we ship with" baseline = eqgame defaults + accumulated settings; to be curated into a clean ship-baseline during Phase 8 (strip personal state: `ScreenshotNumber`, camera, `LastCharSel`, `[News]`, personal keymaps; keep structural defaults + hard-defaults).
 
 **Headline:** the read path WORKS. 33 of 34 main-form controls exactly match the live INI — the "everything checked" screenshot reflects a genuinely broken-in multibox config, **not ghosts.** The problems are structural, not display-accuracy.
 
@@ -241,24 +241,24 @@ Each phase ends GREEN (builds + its `--test` passes + the relevant window smoke-
 
 ## 8. Decisions Log / Open Items (resolve during review or in-phase)
 
-- **Hard-push set:** `ChatServerPort`→`0` (Disable Chat Server) CONFIRMED. Candidate additions for Nate's yes/no (multibox-universal, lag-saving): `AllowAutoDuck`→0? `CombatMusic`→0? — propose during Phase 8, do NOT assume.
+- **Hard-push set:** `ChatServerPort`→`0` (Disable Chat Server) CONFIRMED. Candidate additions to decide (multibox-universal, lag-saving): `AllowAutoDuck`→0? `CombatMusic`→0? — propose during Phase 8, do NOT assume.
 - **`AANoConfirm` polarity:** verify EQ/MQ2 semantics (expected: `1` = no-confirm) before flipping. Phase 1.
-- **G hide-list:** experimental `EQVideoModeForm` resolution/offset dims (collide with slim geometry); raw scan-code Keymaps is power-user but harmless. Decision: gate VideoMode dims behind an "advanced" reveal, or make them read-only when slim-titlebar is on. Confirm with Nate.
+- **G hide-list:** experimental `EQVideoModeForm` resolution/offset dims (collide with slim geometry); raw scan-code Keymaps is power-user but harmless. Decision: gate VideoMode dims behind an "advanced" reveal, or make them read-only when slim-titlebar is on. To be confirmed.
 - **Canonical section for dual-read keys:** defaulted to current write-section (table §4). `MaxFPS`/`MaxBGFPS` intentionally dual-section (EQ reads `[Options]` at runtime; `[Defaults]` kept for compatibility) — one writer via a multi-section descriptor.
-- **Popup notice for hard-push:** deferred to end (Nate).
+- **Popup notice for hard-push:** deferred to end.
 - **ProcessManager FPS overlap (F):** `MaxFPS`/`MaxBGFPS` edited in both main Performance and ProcessManager — make ProcessManager consume the same descriptor so they can't diverge.
 
 ---
 
 ## 9. Fresh-INI + Patcher dig (2026-06-06)
 
-Inputs: Nate-provided clean `eqdefaults/eqclient.ini` + `dalaya_patcher.exe`.
+Inputs: a clean `eqdefaults/eqclient.ini` + `dalaya_patcher.exe`.
 
 1. **Patcher is INI-clean.** dalaya_patcher.exe string scan (216,920 strings): 0 `eqclient`, 0 `WritePrivateProfile`, 0 `[Defaults]/[Options]/[VideoMode]` headers — it patches dlls/exe (60 `.dll`, `patch`, `manifest`), not eqclient.ini. **EQSwitch ↔ patcher do not overlap on settings; no coordination needed.**
 2. **Section placement is safe.** Fresh file has all four canonical sections in stable order (`[Defaults]→[HitsMode]→[Options]→[TextColors]→[VideoMode]→[News]→[KeyMaps]`), so `SetIniValue` inserts land in-section, never EOF. Keys absent in fresh that we add only when touched/pushed: `EnvSounds`, `AllowAutoDuck`, `SkyUpdateInterval`, `ChatServerPort`, `ActorClipPlane`, `WinEQWidth/Height`, `XOffset/YOffset` — each inserts into its existing section.
 3. **⚠ Two keys sit in the wrong canonical section.** Fresh keeps `WindowedModeXOffset`/`WindowedModeYOffset` (plus `WindowedMode`, `Maximized`) in **[Defaults]**, but the VideoMode form + schema currently treat the offsets as [VideoMode]; EnforceOverrides already dual-writes them. → **Phase 5**: set offsets' canonical to [Defaults]; **Phase 7**: drop the redundant [VideoMode] copy. (§8-G operational/experimental keys — verify against live EQ during Phase 5 before changing.)
 4. **AANoConfirm polarity CONFIRMED.** Fresh ships `AANoConfirm=1` (EQ-stock "skip AA confirm") → `1 = no-confirm`. Schema's `On="1"` is correct; the legacy `checked⟺0` was the bug. (Closes §5#1's "verify first".)
-5. **Defaults are EQSwitch-opinionated, not EQ-stock.** Fresh differs from EQSwitch's historical defaults on ~20 toggles (fresh `Sound=TRUE`, `Sky=1`, `Anonymous=0`, `BardSongs=0`, `ShowDynamicLights=TRUE`, `CombatMusic=TRUE`, `TextureCache=FALSE`, `TrackAutoUpdate=FALSE`…). Under "don't force opinion except hard-push," each opinionated default must be re-decided at **Phase 8**: **hard-push** (force the multibox value on everyone) or **EQ-stock** (user-choice via live-read). Candidate hard-push set → confirm with Nate (§8). Schema `Default`s are provisional fallbacks — they only surface for keys *absent* from the user's INI; live-read covers every present key, so this does not block Phases 1-6.
+5. **Defaults are EQSwitch-opinionated, not EQ-stock.** Fresh differs from EQSwitch's historical defaults on ~20 toggles (fresh `Sound=TRUE`, `Sky=1`, `Anonymous=0`, `BardSongs=0`, `ShowDynamicLights=TRUE`, `CombatMusic=TRUE`, `TextureCache=FALSE`, `TrackAutoUpdate=FALSE`…). Under "don't force opinion except hard-push," each opinionated default must be re-decided at **Phase 8**: **hard-push** (force the multibox value on everyone) or **EQ-stock** (user-choice via live-read). Candidate hard-push set → to be confirmed (§8). Schema `Default`s are provisional fallbacks — they only surface for keys *absent* from the user's INI; live-read covers every present key, so this does not block Phases 1-6.
 6. **Baseline regenerated.** `eqclient_master.ini` ← fresh file (it had been a misleading copy of the broken-in INI). Master = EQ-stock fresh; the hard-defaults live as `Bucket.HardPush` descriptor rows, applied once at runtime — not pre-baked into master.
 
 ---

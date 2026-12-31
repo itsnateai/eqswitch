@@ -38,7 +38,7 @@ public class KeyboardHookManager : IDisposable
     private volatile ImmutableHashSet<int> _filteredPids = ImmutableHashSet<int>.Empty;
 
     // v3.22.53: per-VK last-fire timestamps for debouncing rapid duplicate
-    // keydowns. Address two real-world causes Nate hit pressing `\` to swap:
+    // keydowns. Address two real-world causes seen when pressing `\` to swap:
     //   1) Hardware key-bounce — some mechanical keyboards generate 2 fast
     //      WM_KEYDOWNs from one physical press (~10–40 ms apart).
     //   2) OS auto-repeat — holding `\` for >~400 ms triggers Windows
@@ -290,8 +290,8 @@ public class KeyboardHookManager : IDisposable
                 _downSwallowedByVk[vk] = true;
 
                 // v3.22.59: trigger-source diagnostic for phantom-swap investigation
-                // (Nate's 2026-05-27 smoke after v3.22.58 saw a `\` swap fire ~8s
-                // after his last keypress). Log POSTED timestamp so we can compare
+                // (a 2026-05-27 smoke after v3.22.58 saw a `\` swap fire ~8s
+                // after the last keypress). Log POSTED timestamp so we can compare
                 // against the OnSwitchKey/OnGlobalSwitchKey "INVOKED" log line —
                 // a long delta = UI thread queue backup; missing POSTED + present
                 // INVOKED = the swap came from somewhere other than the kbd hook.

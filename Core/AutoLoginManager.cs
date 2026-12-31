@@ -664,9 +664,8 @@ public class AutoLoginManager
         // ── Phase 2: BURST 1 keystrokes ──
         // v3.20.0 (2026-05-15) REVERTED Fix 1's typing-skip gate. The
         // 2026-05-15 PM smoke (PIDs 20836, 36156) showed the visible
-        // password field stayed EMPTY when BURST 1 skipped typing — the
-        // user's eyes are ground truth ("neither character entered any
-        // password at all"), and the DLL log confirmed the failure mode:
+        // password field stayed EMPTY when BURST 1 skipped typing, on
+        // both clients, and the DLL log confirmed the failure mode:
         // `FindChildByName('connect','LOGIN_PasswordEdit')` returns NULL
         // on current Dalaya, so the structural password lookup falls back
         // to a hardcoded XMLIndex=0x00220001 → manager-walk match. Combo G
@@ -844,7 +843,7 @@ public class AutoLoginManager
         // + safety margin. An earlier 90s budget killed the smoke at WaitConnectResponse
         // before CharSelect transitioned in; 180s is the tuned ceiling. Don't grow
         // unbounded — promote-to-config rejected per the v3.22.10 final closeout
-        // (more knobs Nate has to know exist + risk of misconfig breaking autologin).
+        // (more knobs users have to know exist + risk of misconfig breaking autologin).
         const int OverallTimeoutMs = 180_000;
         const int TickSeqStaleThresholdMs = 5_000;
 
@@ -1578,7 +1577,7 @@ public class AutoLoginManager
             return LoginPhase.Error;
         }
 
-        // v3.22.24 fast-fail-on-visible-only safety net (Nate, 2026-05-21):
+        // v3.22.24 fast-fail-on-visible-only safety net (2026-05-21):
         //
         // OkDialogVisible IS the "didn't reach serverselect" signal — the OK
         // error dialog appears precisely when the login server rejected the
@@ -2526,9 +2525,9 @@ public class AutoLoginManager
             // bump or window-rect size change). If no signal, BURST 1 credentials
             // were almost certainly rejected (truncation, user-input collision,
             // bad password, account already in-use) — fast-fail to the retry loop
-            // instead of waiting the full 90s. Addresses Nate's stated symptom
-            // 2026-05-14: "i have not seen it retry typing a password if the first
-            // try only typed 4 chars". Tunable via Launch.PostBurst2QuickFailCheckMs
+            // instead of waiting the full 90s. Addresses the symptom
+            // reported 2026-05-14: no password retry was ever seen after a first
+            // try that typed only 4 chars. Tunable via Launch.PostBurst2QuickFailCheckMs
             // (default 10000; set 0 to disable + restore legacy 90s-only behavior).
             bool quickFailDetected = false;
             if (postBurst2QuickFailCheckMs > 0 && hwnd != IntPtr.Zero)
@@ -2817,7 +2816,7 @@ public class AutoLoginManager
                 // 30s recovery sleep let EQ fully load the zone), abort the
                 // retry now — re-typing credentials in-game fires the password
                 // characters as keybind keystrokes, hitting whatever EQ keybinds
-                // they map to (Nate 2026-05-15: passwords containing 'd' triggered
+                // they map to (report 2026-05-15: passwords containing 'd' triggered
                 // DUCK on both clients). IsInGame checks gameState==5 OR window
                 // title containing " - " (the post-EnterWorld "EverQuest - CharName"
                 // pattern) — both signals fire post-zone-load even on Dalaya where
@@ -2866,7 +2865,7 @@ public class AutoLoginManager
                 // auto-populate username via eqlsPlayerData.ini, BURST 1 types BOTH
                 // username and password. On retry, both fields may have stale chars.
                 // After clearing the currently-focused field, Tab to the other and
-                // clear it too. UseLoginFlag=true case (Nate's primary setup): only
+                // clear it too. UseLoginFlag=true case (the primary setup): only
                 // password field needs clearing — username is auto-populated by
                 // LaunchManager and clearing it would break the auto-populate.
                 // (T2-Opus R3 verifier catch 2026-05-14.)
@@ -2880,7 +2879,7 @@ public class AutoLoginManager
                 // clicks OK_OKButton. Same password at same screen produces same
                 // outcome; the only thing retype does is open a keystroke-leak
                 // window (if chars enter world during typing, password chars fire
-                // as in-game keybinds — Nate 2026-05-15 observed 'd'→DUCK, 'x'→
+                // as in-game keybinds — observed 2026-05-15: 'd'→DUCK, 'x'→
                 // bound action). The v3.20.9 IsInGame gate at line ~1275 protects
                 // against confirmed in-world entries; the v3.20.11 per-keystroke
                 // gate in CombinedTypeString protects against mid-typing transition;
@@ -4038,7 +4037,7 @@ public class AutoLoginManager
             // CancellableSleepUntilProcessDies) leaves a window between the gate
             // check and the actual VK_KEYDOWN posts. If EQ enters world during
             // that window, password chars fire as in-game keybinds: 'd' → DUCK,
-            // 'x' → bound action, etc. (Nate 2026-05-15).
+            // 'x' → bound action, etc. (observed 2026-05-15).
             //
             // gameState==5 is the Dalaya-reliable in-world signal — gameState
             // stays at 0 through login → server-select → char-select on Dalaya,
@@ -4185,7 +4184,7 @@ public class AutoLoginManager
     /// incident where EQ died DURING the 30s StaleSessionWaitMs sleep and C#
     /// sat idle for ~28s on a corpse PID. v3.20.10 added the in-world detection
     /// branch so retry recovery waits don't burn the full duration when chars
-    /// already advanced — preventing the keystroke-leak race Nate observed
+    /// already advanced — preventing the keystroke-leak race observed
     /// 2026-05-15 (password chars hitting in-game characters as keybinds).
     /// Returns <see cref="RecoveryWaitOutcome.Completed"/> on full elapse,
     /// <see cref="RecoveryWaitOutcome.ProcessDied"/> on process exit/recycled,
@@ -4271,7 +4270,7 @@ public class AutoLoginManager
     /// only registers when the window returns to non-minimized state at a
     /// different size. (Verifier T2-Sonnet caught this 2026-05-14.)
     ///
-    /// Addresses Nate's stated symptom 2026-05-14: when BURST 1 typing is
+    /// Addresses the symptom reported 2026-05-14: when BURST 1 typing is
     /// truncated to 4-of-7 chars (first-keystroke-drop or user-input
     /// collision), the login server rejects within ~1-2s but EQSwitch waits
     /// the full 90s before retry. This shrinks that window to ~10s.

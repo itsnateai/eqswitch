@@ -208,7 +208,7 @@ public sealed class AccountHotkeysDialog : EqSwitchForm
         var tb = MakeHotkeyBox(card, x + 190, y + 1, 90, stale.Combo);
         tb.BackColor = DarkTheme.BgInput;
 
-        // Display Username (the login Nate recognizes); store the parallel
+        // Display Username (the login users recognize); store the parallel
         // _accounts list snapshot so OnSaveClicked can resolve selection back
         // to Account.Name (the FK) without trusting the displayed text.
         var rebindAccountList = _accounts.ToList();

@@ -11,8 +11,8 @@ namespace EQSwitch.Core;
 /// <summary>
 /// Phase 1 guard for the EQ Client Settings overhaul: proves <see cref="EqClientIniDocument"/>
 /// reads/writes the correct section, scopes Get to a section, updates a key in place (never
-/// duplicates), inserts a NEW key inside its section (never at EOF — the placement bug Nate
-/// flagged from the fresh-INI dig), creates a missing section, and mirrors dual-section keys.
+/// duplicates), inserts a NEW key inside its section (never at EOF — the placement bug
+/// found in the fresh-INI dig), creates a missing section, and mirrors dual-section keys.
 /// Runs against an embedded fixture so it's self-contained / CI-safe. CLI: --test-eqclient-inidoc.
 /// </summary>
 public static class EqClientIniDocumentTests

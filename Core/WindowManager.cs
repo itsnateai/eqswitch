@@ -527,8 +527,8 @@ public class WindowManager
         // Pass 1 — style work + compute target rects. Sequential because
         // each WS_THICKFRAME strip/restore needs its own non-client reflow
         // and can't share a DeferWindowPos batch with the move.
-        // v3.22.21 smoke-2 (Nate 2026-05-20): wall-clock timing for taskbar-
-        // flicker diagnosis (defer-and-log per Nate's choice).
+        // v3.22.21 smoke-2 (2026-05-20): wall-clock timing for taskbar-
+        // flicker diagnosis (defer-and-log by choice).
         var swArrange = System.Diagnostics.Stopwatch.StartNew();
         int titlebarOffset = _config.Layout.TitlebarOffset;
         int topOffset = _config.Layout.TopOffset;
@@ -606,7 +606,7 @@ public class WindowManager
                 // Step 1 of the original 2-step ApplySlimTitlebar: strip
                 // WS_THICKFRAME so the window has a thin border.
                 //
-                // v3.22.21 smoke patch (Nate 2026-05-20): gate the style
+                // v3.22.21 smoke patch (2026-05-20): gate the style
                 // change AND the SWP_FRAMECHANGED notify on "actually
                 // needed". Steady-state SwitchKey rotation has windows
                 // already in slim-style — pre-fix this unconditionally
@@ -656,7 +656,7 @@ public class WindowManager
                 // until the login-gated read-back corrects it. The 2-arg overload, UpdateHookConfigForPid,
                 // and the read-back already converge on this same cached frame; ArrangeMultiMonitor
                 // was the one placement path still taking the raw style-prediction → the
-                // "windowed-start window sits over the taskbar until you hit \" symptom (Nate,
+                // "windowed-start window sits over the taskbar until you hit \" symptom (reported
                 // 2026-06-01, confirmed in eqswitch.log: first arrange + hook-config pushed the
                 // predicted 1936×1106 overshoot, read-back later flushed to the measured 1926×1096).
                 // Cold / wrong-DPI / Fullscreen (WS_POPUP 0-frame) → TryCachedOuterRect returns
@@ -1103,7 +1103,7 @@ public class WindowManager
         //      don't reliably re-slim it until EQ happens to call SetWindowPos.
         //      Skipping this guard for Windowed left the in-world window stuck
         //      NORMAL (taskbar showing, full titlebar) until a manual titlebar
-        //      double-click — Nate's 2026-05-29 smoke. This guard re-applies the
+        //      double-click — seen in the 2026-05-29 smoke. This guard re-applies the
         //      slim style+position within a tick; GeoWndProc keeps it pinned.
         // So both modes use this guard for recovery; GeoWndProc makes the
         // Windowed re-applies growth-safe. v3.22.82 made the in-world re-slim
@@ -1147,8 +1147,8 @@ public class WindowManager
             // resizes via APIs the hook doesn't intercept (style changes,
             // direct WM_SIZE dispatches) — leaving the window in EQ's default
             // dimensions until the next foreground event or other trigger
-            // (Nate's 2026-05-25 report: "6s ish before user has a working
-            // screen ... wineq2.exe doesn't have this issue"). With the skip
+            // (user report 2026-05-25: about 6s before the screen is usable,
+            // which WinEQ2 doesn't suffer from). With the skip
             // removed, the rect-compare below (lines 967-970) makes the loop
             // a no-op for injected clients whose hook DLL kept them sized
             // correctly — so the cost in the happy path is just three cross-
@@ -1707,8 +1707,8 @@ public class WindowManager
         // the monitor by `bleed` on every side so the DWM frame zone sat off-
         // desktop (invisible). On a multi-monitor setup that "off-desktop"
         // space is actually another monitor — and the DWM frame-shadow strip
-        // becomes visibly painted on the adjacent monitor (Nate's 2026-05-25
-        // report: "the window now bleeds over onto the right monitor"). Drop
+        // becomes visibly painted on the adjacent monitor (user report
+        // 2026-05-25). Drop
         // the extension to 0 on adjacent edges; visible client loses `bleed`
         // px there (~8 px gap of desktop visible on primary monitor's edge,
         // same as pre-v3.22.45 baseline) but no longer paints onto the other
@@ -1891,7 +1891,7 @@ public class WindowManager
         // real font seam was a WIDTH mismatch (client 1904 vs backbuffer 1920),
         // fixed separately by the flush-sides math + the GeoWndProc subclass; the
         // height never needed to be native, and forcing it there is what pushed the
-        // bottom off-screen (the regression Nate caught 2026-05-30). A matched
+        // bottom off-screen (the regression caught 2026-05-30). A matched
         // backbuffer/client blit is crisp at ANY height. Fullscreen (WS_POPUP) has
         // captionVisible==0 → monH - 0 = monH, so its geometry is unchanged.
         int h = (monitor.Bottom - monitor.Top - captionVisible) + topBleed + bottomBleed;
@@ -2216,7 +2216,7 @@ public class WindowManager
         // legacy fallback below if this happens.
         // "Suitable for EQ secondary" = wide enough AND landscape-oriented.
         // Skips both tiny monitors AND portrait/rotated monitors (which would
-        // letterbox EQ to a sliver or render at the wrong aspect). Nate's
+        // letterbox EQ to a sliver or render at the wrong aspect). A
         // 1280×1920 portrait at index 2 is wider than 1000 but its 1.5 H/W
         // ratio makes it landscape-hostile for full-screen EQ.
         static bool IsSuitable(WinRect m, int minWidth)

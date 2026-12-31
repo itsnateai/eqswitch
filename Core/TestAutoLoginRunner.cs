@@ -115,7 +115,7 @@ public static class TestAutoLoginRunner
         Console.WriteLine($"[test-autologin] Using account: {account.EffectiveLabel} (user={account.Username}@{account.Server})");
 
         // Snapshot baseline log contents so we only measure SEH added during this run
-        var eqDir = !string.IsNullOrEmpty(config.EQPath) ? config.EQPath : @"C:\Users\nate\proggy\Everquest\Eqfresh";
+        var eqDir = !string.IsNullOrEmpty(config.EQPath) ? config.EQPath : @"C:\EverQuest";
         var logPath = Path.Combine(eqDir, LogFileName);
         long logBaseline = File.Exists(logPath) ? new FileInfo(logPath).Length : 0;
         Console.WriteLine($"[test-autologin] Log baseline offset: {logBaseline} bytes at {logPath}");

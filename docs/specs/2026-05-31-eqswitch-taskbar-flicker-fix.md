@@ -2,7 +2,7 @@
 
 ## ▶ NEW SESSION — START HERE (cold-start resume)
 
-> **HARD CONSTRAINTS (Nate, restated 2026-05-31):**
+> **HARD CONSTRAINTS (restated 2026-05-31):**
 > - **Surgical + elegant.** Smallest diff that fixes the *mechanism* — no refactors, no new abstractions beyond the one z-order plant + its default-false flag. If the tree moved enough that the plant no longer fits cleanly, re-fit it minimally; don't force it and don't expand scope.
 > - **RE-READ ALL THE CODE FRESH FIRST.** Substantial new work landed *after* this brief was written. Treat every code snippet / line ref below as **INTENT (what to do)**, NOT a literal patch — surrounding code, signatures, and line numbers have moved. Verify each symbol against current source before editing.
 

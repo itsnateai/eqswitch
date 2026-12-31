@@ -78,7 +78,7 @@ public static class EffectiveSlotBoundsTests
         }
 
         // ── Case 4 — MISMATCHED 1080 + 1200, ShowTaskbars → 2nd butts the taskbar (no gap) ──
-        // Nate's best-case default: game's bottom = 2nd work bottom, taskbar visible, no gap; main FULL.
+        // Best-case default: game's bottom = 2nd work bottom, taskbar visible, no gap; main FULL.
         {
             var pf = Mon(0, 0, 1920, 1080);
             var pw = Mon(0, 0, 1920, 1040);

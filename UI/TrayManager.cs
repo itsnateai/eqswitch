@@ -53,8 +53,8 @@ public class TrayManager : IDisposable
     // menu-cancel trigger (regardless of NOACTIVATE). Result: closing both EQ
     // clients then right-clicking the tray menu got the menu closed by the
     // first balloon, then closed again by the second balloon on the next menu
-    // open. Reported by Nate 2026-05-28: "the tooltips depop the right click
-    // menu". Fix: queue lost-client labels in a list + 1.5s coalesce timer
+    // open. User report 2026-05-28: balloons closed the right-click
+    // menu. Fix: queue lost-client labels in a list + 1.5s coalesce timer
     // (rapid co-exits collapse to one balloon), defer firing while the menu
     // is open, drain the queue on _contextMenu.Closed.
     private readonly List<string> _pendingLostClients = new();
@@ -172,9 +172,9 @@ public class TrayManager : IDisposable
     // ApplyDeferredCosmetics ran the TOPMOST↔NOTOPMOST dance from BOTH
     // LoginCredentialsSent (T+~7s) AND LoginComplete (T+~45s deferred) on
     // ALL clients — for a 2-client team launch that's 4 dance events, each
-    // visibly nudging every client's z-band. Nate's 2026-05-25 report:
-    // "happens a lot after the char enters the game ... 2nd client background
-    // dances it might steal focus". The dance is still needed once per PID
+    // visibly nudging every client's z-band. User report 2026-05-25:
+    // it happened often after entering the game, and the background client's
+    // dance could steal focus. The dance is still needed once per PID
     // to trigger Win11's taskbar-collapse, but firing repeatedly is the user-
     // facing problem. Tracking arrival-once-per-PID lets a session-spanning
     // re-launch (PID died → respawned, new PID) still get its initial dance;
@@ -406,9 +406,9 @@ public class TrayManager : IDisposable
         // EQ's bottom edge. Skipped when slim is off (normal titlebar = no
         // taskbar overlap to recover).
         //
-        // v3.22.46: gated by two new conditions in response to Nate's
-        // 2026-05-25 "dance happens a lot ... background dance steals focus"
-        // report.
+        // v3.22.46: gated by two new conditions in response to a
+        // 2026-05-25 user report of frequent dances, with the background one
+        // stealing focus.
         //
         //   (1) Dedupe-per-PID via _taskbarRaisedAfterLoginPids: the dance
         //       fires AT MOST ONCE per PID per session. Pre-v3.22.46 the
@@ -565,7 +565,7 @@ public class TrayManager : IDisposable
             // triggers resizes via APIs the hook misses (style changes, direct
             // WM_SIZE dispatches), and the user would see a ~6 s delay before
             // the window snapped back to slim — bad UX, WinEQ2 doesn't have
-            // this (Nate's 2026-05-25 report). The rect-compare guard inside
+            // this (user report 2026-05-25). The rect-compare guard inside
             // ApplySlimTitlebarToAll makes the loop a no-op when the hook DLL
             // kept things aligned, so 500 ms costs ~3 cross-process kernel
             // reads per client per tick = ~36 reads/sec for a 6-client team =
@@ -637,7 +637,7 @@ public class TrayManager : IDisposable
             // v3.22.45/46) but with NORMAL titlebar non-client adornments, so
             // the user saw 7+ seconds of "big gap right, slightly off-screen
             // left" until LoginCredentialsSent (T+~7s) → ApplyDeferredCosmetics
-            // re-applied slim. Nate's 2026-05-26 right-click → Launch client
+            // re-applied slim. Seen in a 2026-05-26 right-click → Launch client
             // screenshot.
             //
             // Slim-titlebar (SetWindowLongPtr style + SetWindowPos position
@@ -1128,7 +1128,7 @@ public class TrayManager : IDisposable
                 // back to their original monitors — visible as the
                 // bouncing-stacked pattern in the 2026-05-19 smoke log.
                 //
-                // v3.22.21 smoke-2 (Nate 2026-05-20): added phase timing for
+                // v3.22.21 smoke-2 (2026-05-20): added phase timing for
                 // taskbar-flicker diagnosis. Captures wall-clock between
                 // rotate / arrange / hook-config so v3.22.22 can isolate
                 // which phase loses primary-monitor coverage during the
@@ -1728,9 +1728,9 @@ public class TrayManager : IDisposable
                 // when candidate IS the current foreground. The topmost dance
                 // above is the load-bearing z-order work; the foreground
                 // transfer is only needed when foreground is a non-EQ window
-                // or a DIFFERENT EQ client. Nate's 2026-05-23 13:38 team1
-                // smoke at char-select: "both windows looked like they resized
-                // and stole focus a few times" — caused by ~4 raises ×
+                // or a DIFFERENT EQ client. In the 2026-05-23 13:38 team1
+                // smoke at char-select, both windows seemed to resize and steal
+                // focus a few times — caused by ~4 raises ×
                 // redundant SwitchToClient on the already-foreground candidate.
                 // GetForegroundWindow is fast (no IPC, kernel-cached) so the
                 // check is cheap enough to run unconditionally.
@@ -2055,7 +2055,7 @@ public class TrayManager : IDisposable
     /// before Show(), so the menu wins the same-band activation race against
     /// e.g. an EQ slim-titlebar TOPMOST window.
     ///
-    /// v3.22.49 hardening over v3.22.48 (field-reported by Nate: needed
+    /// v3.22.49 hardening over v3.22.48 (field report: needed
     /// ~4 presses for the menu to appear when EQ was foreground; second
     /// press didn't dismiss):
     ///   • Toggle: re-press while visible closes the menu (matches tray UX).
@@ -2691,7 +2691,7 @@ public class TrayManager : IDisposable
         _clientsMenu = new ToolStripMenuItem("\uD83D\uDC64  Clients");
 
         // v3.22.53: Force-Kill + Detach Hooks moved INTO the Clients submenu
-        // at the top (with a separator under them) per Nate 2026-05-26 \u2014
+        // at the top (with a separator under them), 2026-05-26 \u2014
         // they were previously top-level peers of Clients/Process Manager and
         // crowded the right-click menu. Both items target the same set of
         // running eqgame.exe processes the Clients submenu lists, so this
@@ -2713,10 +2713,10 @@ public class TrayManager : IDisposable
         _forceKillMenu.DropDownItems.Add("(scanning...)").Enabled = false;
         _clientsMenu.DropDownItems.Add(_forceKillMenu);
 
-        // v3.22.54: Detach Hooks menu item removed per Nate 2026-05-26 —
-        // "i tried the detach hook again and the game was working but was
-        // minimized and it still crashed. so i dont think we need to provide
-        // the detach hook feature tbh". The underlying EjectFromAllInjectedClients
+        // v3.22.54: Detach Hooks menu item removed 2026-05-26 —
+        // in a retest the game was working but minimized, and still crashed
+        // after detaching, so the feature wasn't worth offering.
+        // The underlying EjectFromAllInjectedClients
         // method + _injectedPids tracking are kept (load-bearing for the
         // hook DLL lifecycle: CleanupHookConfigOnly, the post-process-exit
         // cleanup, etc.) but no user-facing surface invokes Eject anymore.
@@ -2736,7 +2736,7 @@ public class TrayManager : IDisposable
         // v3.22.53: when the Clients submenu opens, default keyboard focus
         // should land on the FIRST CLIENT entry (or the Refresh row if no
         // clients), NOT on the Force-Kill item at the top. Force-Kill is
-        // recovery, not the routine action — Nate wants the routine action
+        // recovery, not the routine action — the routine action should be
         // pre-selected so up/down keys traverse clients immediately.
         _clientsMenu.DropDownOpened += (_, _) => SelectClientsMenuDefault();
 
@@ -2762,10 +2762,10 @@ public class TrayManager : IDisposable
             bool active = _config.Layout.WindowMode == m;
             // U+25C9 fisheye selected (size-matches the U+25CB ring) / U+25CB unselected.
             // U+25CF black-circle was smaller than U+25CB in Segoe UI, so the empty
-            // ring looked heavier than the selected dot (Nate, 2026-06-01).
+            // ring looked heavier than the selected dot (2026-06-01).
             string bullet = active ? "\u25C9" : "\u25CB";
             var item = new ToolStripMenuItem($"{bullet}  {text}");
-            // v3.22.91 (Nate): ONLY the radio glyph is orange; the label stays white.
+            // v3.22.91: ONLY the radio glyph is orange; the label stays white.
             // ForeColor colors the whole row (and the renderer clobbers it anyway), so
             // reuse the renderer's per-segment path \u2014 an orange bullet segment + a white
             // label segment that concatenate back to Item.Text for layout sizing.
@@ -2860,7 +2860,7 @@ public class TrayManager : IDisposable
         // v3.22.50\u2192v3.22.51: NO global submenu-direction sweep here. The
         // right-click path preserves the original per-item direction (some
         // submenus \u2014 videoMenu, launcherMenu, forceKillMenu \u2014 explicitly set
-        // `Right` and Nate's muscle-memory expects that). Only the Ctrl+Alt+M
+        // `Right` and users' muscle-memory expects that). Only the Ctrl+Alt+M
         // hotkey path applies a Left override (in OnShowTrayMenu) with a
         // matched Closed-event restore so the next right-click sees pristine
         // directions.
@@ -5022,7 +5022,7 @@ public class TrayManager : IDisposable
             {
                 // Fallback for externally-launched clients (no AutoLogin stamp):
                 // chain CharacterName → Username → Name so the slot renders the
-                // login identity Nate recognizes; Name is the legacy FK shadow
+                // login identity users recognize; Name is the legacy FK shadow
                 // and may hold a custom string on pre-v3.14.8 accounts.
                 var acct = _config.LegacyAccounts[clientIndex];
                 if (!string.IsNullOrEmpty(acct.CharacterName)) charName = acct.CharacterName;
@@ -5170,7 +5170,7 @@ public class TrayManager : IDisposable
     /// slim client size — the main-monitor taskbar glitch — until the user round-trips
     /// through Fullscreen (or hits Fix-Windows), both of which DO reset it. This
     /// reproduces that reset automatically at startup, so Windowed-start is clean without
-    /// the manual detour. (Nate's lead, 2026-06-01.)
+    /// the manual detour. (2026-06-01.)
     /// </para>
     /// <para>
     /// PER-PID, not a single latch: a multibox team injects staggered, so each client is
@@ -5524,8 +5524,8 @@ public class TrayManager : IDisposable
     /// wrappers holds a stack frame whose return address points into a code
     /// page that's about to be unmapped — the thread returns into freed
     /// memory and eqgame.exe access-violates. This is the root cause of the
-    /// "EQSwitch tray closes → all eqgames crash hard" symptom Nate has been
-    /// hitting in field reports. MacroQuest's loader-exit pattern at
+    /// "EQSwitch tray closes → all eqgames crash hard" symptom seen
+    /// in field reports. MacroQuest's loader-exit pattern at
     /// <c>MacroQuest.cpp:2066-2087</c> does the same thing — it leaves
     /// mq2main.dll resident in running eqgame.exe processes; the DLL only
     /// cleans up via its own DLL_PROCESS_DETACH when eqgame itself exits.

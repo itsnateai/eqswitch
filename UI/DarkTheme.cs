@@ -558,8 +558,8 @@ public static class DarkTheme
     public static readonly Color FgAccountOrange = Color.FromArgb(255, 159, 0);
 
     // Character-identity color — a saturated royal/cornflower blue, legible on the
-    // dark BgPanel (38,33,48). Chosen 2026-06-01 over the earlier purple (Nate
-    // preferred blue in the eyeball loop). Used for character names everywhere:
+    // dark BgPanel (38,33,48). Chosen 2026-06-01 over the earlier purple (blue
+    // won the side-by-side comparison). Used for character names everywhere:
     // tray Characters/Teams submenus, the hotkey dialogs, the Autologin Teams
     // dialog + summary table, and the Characters card accents. Pairs with
     // FgAccountOrange — the app-wide "account = orange, character = blue" scheme.
@@ -567,7 +567,7 @@ public static class DarkTheme
 
     // Dimmed identity variants for the tray CONTEXT MENU only. The menu sits on
     // BgDark (32,28,42) — darker than the card BgPanel — so the full-strength
-    // FgAccountOrange / FgCharacterBlue pop too hard there (Nate, 2026-06-01).
+    // FgAccountOrange / FgCharacterBlue pop too hard there (2026-06-01).
     // Everywhere else (cards, dialogs, pills, dropdowns) keeps the full-strength
     // colors. Used by DarkMenuRenderer + BuildTeamsSubmenu + the toggle glyphs.
     public static readonly Color FgAccountOrangeMenu = Color.FromArgb(210, 135, 35);

@@ -66,7 +66,7 @@ internal static class DiagRender
 
         form.StartPosition = FormStartPosition.Manual;
         form.Location = offscreen ? new Point(-32000, -32000) : new Point(24, 24);
-        if (!offscreen) form.TopMost = true;   // clean on-screen capture for the Suzy real-150% run
+        if (!offscreen) form.TopMost = true;   // clean on-screen capture for the real-150% display run
 
         form.Shown += (_, _) =>
         {

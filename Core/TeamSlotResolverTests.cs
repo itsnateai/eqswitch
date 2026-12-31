@@ -25,7 +25,7 @@ public static class TeamSlotResolverTests
     {
         int failures = 0;
 
-        // Mirrors Nate's live config: Character "Eisley" backed by account "eisley", plus the
+        // Mirrors a live config: Character "Eisley" backed by account "eisley", plus the
         // "eisley" Account itself — the pair that used to collapse into one entry. "onlyacct" is an
         // account with no same-name character.
         var characters = new List<Character>

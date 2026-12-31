@@ -100,12 +100,12 @@ public static class AppConfigValidateTests
                 Accounts = new List<Account>
                 {
                     new() { Name = "", Username = "gotquiz", EncryptedPassword = "x" },
-                    new() { Name = "nate", Username = "gotquiz1", EncryptedPassword = "y" },
+                    new() { Name = "mychar", Username = "gotquiz1", EncryptedPassword = "y" },
                 },
             };
             cfg.Validate();
             failures += Assert("empty-name shadowed to Username", cfg.Accounts[0].Name, "gotquiz");
-            failures += Assert("non-empty Name preserved", cfg.Accounts[1].Name, "nate");
+            failures += Assert("non-empty Name preserved", cfg.Accounts[1].Name, "mychar");
         }
 
         // Case 5 (v3.14.10): empty-Name repair is idempotent. Running Validate()
@@ -407,16 +407,16 @@ public static class AppConfigValidateTests
         }
 
         // Case 17 (v3.23.2): interior-whitespace name-trim + mutated flag. A hand-edited
-        // "char:  Nate  " must normalize to "char:Nate" (else dispatch looks up "  Nate"
+        // "char:  Mychar  " must normalize to "char:Mychar" (else dispatch looks up "  Mychar"
         // and misses), and Validate() must report it mutated so the fix persists to disk.
         {
             var cfg = new AppConfig
             {
                 ConfigVersion = 4,
-                QuickLogin1 = "char:  Nate  ",
+                QuickLogin1 = "char:  Mychar  ",
             };
             bool mutated = cfg.Validate();
-            failures += Assert("quicklogin interior-whitespace trimmed", cfg.QuickLogin1, "char:Nate");
+            failures += Assert("quicklogin interior-whitespace trimmed", cfg.QuickLogin1, "char:Mychar");
             failures += Assert("quicklogin normalization sets mutated", mutated, true);
         }
 

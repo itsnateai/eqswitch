@@ -83,12 +83,11 @@ public class SettingsForm : EqSwitchForm
     // tab Window Style card so the toggle is discoverable rather than buried
     // two clicks deep. Still only meaningful when SlimTitlebar exposes caption
     // pixels.
-    // v3.22.56: default flipped to ON (Nate's 2026-05-26 visual review after
-    // the v3.22.54 promotion — "make dark titlebar enabled by default, it
-    // looks good"). Users who saved Settings on v3.22.53+ keep their explicit
+    // v3.22.56: default flipped to ON (2026-05-26 visual review after
+    // the v3.22.54 promotion). Users who saved Settings on v3.22.53+ keep their explicit
     // value via STJ deserialization; users without the JSON key (pre-v3.22.53
     // or never-opened-Settings cohort) silently adopt the new ON default on
-    // next launch (intended behavior — directive was "default ON"). See
+    // next launch (intended behavior). See
     // AppConfig.WindowLayout.DarkTitlebar for the full migration story.
     private CheckBox _chkDarkTitlebar = null!;
     private NumericUpDown _nudTitlebarOffset = null!;
@@ -136,7 +135,7 @@ public class SettingsForm : EqSwitchForm
     // for any of the 3 dialogs is fine: they aren't simultaneously editable.
     private Form? _openHotkeyDialog;
     // Teams dialog tracked separately from _openHotkeyDialog because it's a
-    // different surface (Configure Teams vs hotkey rebinding) and Nate wants
+    // different surface (Configure Teams vs hotkey rebinding) and needs
     // non-modal behavior so Settings stays interactable while it's open.
     private AutoLoginTeamsDialog? _openTeamsDialog;
     // v3.23.0: Quick Login slots. Typed char:/acct: targets (see QuickLoginSlot), staged
@@ -741,7 +740,7 @@ public class SettingsForm : EqSwitchForm
         var btnProcessMgr = Fields.Button("Process Manager...");
         btnProcessMgr.Click += (_, _) => _openProcessManager?.Invoke();
         // EQ Client Settings hugs the left, Process Manager the right — both indented 24px from the card
-        // edges (doubled from 12px per Nate) so they sit well clear of the corners. The bar AutoSizes and
+        // edges (doubled from 12px) so they sit well clear of the corners. The bar AutoSizes and
         // the buttons anchor to the card edges, so this margin scales the inset proportionally at any DPI.
         cardPrefs.Full(Bars.Split(new Control[] { btnEQSettings }, new Control[] { btnProcessMgr }))
             .Margin = new Padding(24, 4, 24, 4);
@@ -3688,7 +3687,7 @@ public class SettingsForm : EqSwitchForm
         DarkTheme.AddHint(dlg, "Fine-tune EQSwitch's window placement (both modes):", L, y);
         y += 24;
 
-        // v3.22.91 (Nate /frontend-design): both numerics share ONE width (55) and
+        // v3.22.91: both numerics share ONE width (55) and
         // ONE hint rule (HINTX) so the rows read as a matched pair. They only hold
         // 2-4 digits, so the old 60/70 mismatch looked oversized and ragged.
         const int NUDW = 55, HINTX = I + NUDW + 12;
@@ -4143,7 +4142,7 @@ public class SettingsForm : EqSwitchForm
         // with the other three or Reset Defaults silently keeps the nudge.
         _nudHorizontalNudge.Value = 0;
 
-        // v3.22.91 (Nate 2026-05-31): Reset Defaults on the Video tab deliberately
+        // v3.22.91 (2026-05-31): Reset Defaults on the Video tab deliberately
         // does NOT touch the Window Style card (window mode / dark titlebar / titlebar
         // + bottom offsets / DLL hook). This reverts the v3.22.57 "reset ALL video
         // controls" contract ON PURPOSE — clicking Reset in the EQ Resolution card was

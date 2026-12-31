@@ -70,7 +70,7 @@ public static class HelpForm
         // named "Launch Two" across the tray menu (TrayManager.FormatActionName)
         // and the General-tab tray-click dropdown. The help matches that
         // convention on purpose. Keep "two" unless the "Launch Two" naming is
-        // changed everywhere at once (per Nate, 2026-06-04).
+        // changed everywhere at once (decided 2026-06-04).
 
         return $@"EQSwitch v{version} — EverQuest Window Manager
 ============================================
